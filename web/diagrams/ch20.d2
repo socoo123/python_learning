@@ -1,0 +1,15 @@
+# 只在测试作用域内用 admin 替换鉴权。退出后，相同的匿名请求应重新得到 401。
+...@styles/handbook
+
+direction: right
+
+client: "POST /products\n不发令牌" {class: secondary_service}
+mock: "覆盖 current_user\n返回 admin" {class: primary_service}
+post: "验证价格\n201 或 422" {class: secondary_service}
+reset: "恢复原依赖\n要求登录" {class: secondary_service}
+unauth: "拒绝访问\n401" {class: failure}
+
+client -> mock: "patch 内" {class: primary_edge}
+mock -> post: "四组价格" {class: primary_edge}
+client -> reset: "退出 patch" {class: secondary_edge}
+reset -> unauth: "未登录" {class: fallback_edge}

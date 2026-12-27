@@ -1,0 +1,14 @@
+# 一次 GET 最多三次尝试。读超时和 503 可以重试，401 不能等到下一次的 200。
+...@styles/handbook
+
+direction: right
+
+timeout: "第 1 次\n读超时" {class: warning}
+busy: "第 2 次\n503" {class: warning}
+ok: "第 3 次\n200，库存 8" {class: success}
+unauth: "第 1 次\n401" {class: failure}
+stop: "抛出 HTTPStatusError\n不再发送请求" {class: secondary_service}
+
+timeout -> busy: "重试" {class: primary_edge}
+busy -> ok: "重试" {class: primary_edge}
+unauth -> stop: "停止" {class: fallback_edge}

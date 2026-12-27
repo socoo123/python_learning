@@ -1,0 +1,16 @@
+# 退货问题命中售后政策后，还得核对原文：能证实的答案标明出处，缺少证据就拒答。
+...@styles/handbook
+direction: right
+
+index: "离线切片并批量编码\n持久索引：售后v3#2\n(1, 0)" {class: datastore; width: 216; height: 162}
+query: "在线只编码问题\n几天能退？→ (4, 3)" {class: secondary_service; width: 194; height: 72}
+rank: "检索与精排\n余弦 0.8" {class: primary_service; width: 130; height: 72}
+enough: "证据\n够吗？" {class: decision; width: 140; height: 118}
+answer: "包装完好可在\n7天内退货。\n[资料1] 售后v3#2" {class: success; width: 178; height: 96}
+abstain: "拒答：不知道\n不附来源" {class: warning; width: 158; height: 72}
+
+query -> rank: {class: primary_edge}
+index -> rank: {class: secondary_edge}
+rank -> enough: {class: primary_edge}
+enough -> answer: 是 {class: primary_edge}
+enough -> abstain: 否 {class: fallback_edge}

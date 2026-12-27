@@ -1,0 +1,16 @@
+# 在 Receipt 的查找顺序中，AuditMixin 里的 super() 从 Cart 继续查找，而不是直接跳到 object。
+...@styles/handbook
+
+direction: right
+
+lookup: "Receipt.__mro__  ·  方法查找顺序" {
+  class: boundary
+  receipt: "Receipt\n先查本类" {class: secondary_service; width: 106; height: 76}
+  audit_mixin: "AuditMixin\n第一个基类" {class: primary_service; width: 128; height: 76}
+  cart: "Cart\n第二个基类" {class: primary_service; width: 128; height: 76}
+  root: "object\n共同基类" {class: secondary_service; width: 106; height: 76}
+
+  receipt -> audit_mixin: {class: secondary_edge}
+  audit_mixin -> cart: "super()" {class: primary_edge}
+  cart -> root: {class: secondary_edge}
+}

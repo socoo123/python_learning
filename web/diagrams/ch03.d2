@@ -1,0 +1,16 @@
+# 每次 next(it) 都让 errors 从上次停下的地方往后读，直到遇到一行含 ERROR 的日志或读完输入。
+...@styles/handbook
+direction: right
+
+create: "it = errors(lines)\n只创建，不读行" {class: secondary_service; width: 172}
+waiting: "等待 next(it)" {class: secondary_service; width: 132}
+scan: "读下一行\n含 ERROR 吗？" {class: primary_service; width: 158}
+emit: "yield number, line\n暂停，保留位置" {class: primary_service; width: 198}
+end: "StopIteration\nfor 结束循环" {class: secondary_service; width: 198}
+
+create -> waiting: {class: secondary_edge}
+waiting -> scan: {class: primary_edge}
+scan -> scan: 不匹配，继续读 {class: secondary_edge}
+scan -> emit: 匹配 {class: primary_edge}
+emit -> waiting: 交出一项 {class: primary_edge}
+scan -> end: 读完 {class: secondary_edge}

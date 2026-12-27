@@ -1,0 +1,12 @@
+# 调用 iter_error_lines 只创建生成器；前两次 next(gen) 各交出一行并在 yield 处暂停，第三次才发现输入已耗尽。
+...@styles/handbook
+direction: right
+
+create: "创建 gen\n尚未读行" {class: secondary_service; width: 108}
+first: "next(gen) 跳过 INFO a\nyield → ERROR boom" {class: primary_service; width: 236}
+second: "next(gen) 从暂停处继续\nyield → ERROR crash" {class: primary_service; width: 250}
+exhausted: "next(gen) 已读完\n抛出 StopIteration" {class: secondary_service; width: 178}
+
+create -> first: {class: primary_edge}
+first -> second: {class: primary_edge}
+second -> exhausted: {class: secondary_edge}

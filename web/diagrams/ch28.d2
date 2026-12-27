@@ -1,0 +1,22 @@
+# 把原问题、初稿和改写要求一起发给 Anthropic；收到响应后按用量记账，再看结束原因决定如何处理文案。
+...@styles/handbook
+vars: {d2-config: {layout-engine: dagre}}
+direction: down
+
+history: "user：给机械键盘写一句文案\nassistant：敲出好心情" {class: secondary_service; height: 70}
+request: "本轮 user\n再短一点" {class: secondary_service; height: 70}
+create: "a.messages.create(messages=msgs, …)\n发出 3 条消息" {class: primary_service; height: 66}
+usage: "按用量记账\n输入、输出分开计费" {class: secondary_service; width: 240; height: 70}
+stop: 检查结束原因 {
+  class: boundary
+  grid-rows: 1
+  grid-gap: 14
+  text: "end_turn\n拼接 text 块取文案" {class: success; width: 170; height: 70}
+  truncated: "max_tokens\n检查是否截断" {class: warning; width: 158; height: 70}
+  tool: "tool_use\n处理工具请求" {class: secondary_service; width: 158; height: 70}
+}
+
+history -> create: 展开 history 中的 2 条消息 {class: primary_edge}
+request -> create: 追加到 msgs 末尾 {class: primary_edge}
+create -> usage: r.usage {class: secondary_edge}
+create -> stop: r.stop_reason {class: primary_edge}

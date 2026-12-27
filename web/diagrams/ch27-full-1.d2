@@ -1,0 +1,41 @@
+# run_inspection 保留各项检查结果；只有整体异常且配置了 webhook_url 时才发送报告。
+...@styles/handbook
+
+grid-columns: 1
+grid-gap: 12
+
+inspection: 1 · run_inspection 检查三项水位，部署时可加端口探活 {
+  class: boundary
+  direction: right
+
+  thresholds: "load_thresholds\n环境覆盖默认值" {class: primary_service; width: 174; height: 68}
+  targets: "WATCH_PORTS\ndb:5432" {class: secondary_service; width: 174; height: 56}
+  disk: check_disk {class: secondary_service; width: 140; height: 36}
+  memory: check_memory {class: primary_service; width: 164; height: 36}
+  cpu: check_cpu {class: secondary_service; width: 140; height: 36}
+  port: check_port {class: secondary_service; width: 140; height: 36}
+  report: "build_health_report\noverall_ok = False" {class: primary_service; width: 214; height: 76}
+
+  thresholds -> disk: {class: secondary_edge}
+  thresholds -> memory: {class: primary_edge}
+  thresholds -> cpu: {class: secondary_edge}
+  targets -> port: {class: secondary_edge}
+  disk -> report: 62.3% {class: secondary_edge}
+  memory -> report: 91% ≥ 80% {class: primary_edge}
+  cpu -> report: 42.0% {class: secondary_edge}
+  port -> report: TCP {class: secondary_edge}
+}
+
+notification: 2 · 整体异常时检查 webhook_url，发送结果记入 webhook_sent {
+  class: boundary
+  direction: right
+
+  healthy: 健康？ {class: decision; width: 128; height: 84}
+  configured: 有地址？ {class: decision; width: 152; height: 84}
+  skip: 未发：None {class: secondary_service; width: 150; height: 48}
+  send: "send_webhook · POST\n成功 True，失败 False" {class: primary_service; width: 230; height: 72}
+  healthy -> configured: 否 {class: primary_edge}
+  configured -> send: 是 {class: primary_edge}
+  healthy -> skip: 是 {class: secondary_edge}
+  configured -> skip: 否 {class: secondary_edge}
+}

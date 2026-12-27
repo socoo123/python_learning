@@ -1,0 +1,17 @@
+# engine 和 SessionLocal 工厂可以全局共享，但每个请求都要创建自己的 Session，端点即使抛异常也要关闭它。
+...@styles/handbook
+vars: {d2-config: {layout-engine: dagre}}
+direction: down
+
+factory: "全局共享 SessionLocal 工厂\n绑定 engine 连接池" {class: primary_service; height: 76}
+create_a: "请求 A 新建会话\nSessionLocal()" {class: primary_service; height: 76}
+create_b: "请求 B 新建会话\nSessionLocal()" {class: primary_service; height: 76}
+close_a: "finally 关闭会话 A\ndb.close()" {class: success; height: 76}
+close_b: "finally 关闭会话 B\ndb.close()" {class: success; height: 76}
+singleton: "禁止共用一个 Session\n缓存和未提交的改动会相互污染" {class: failure; height: 76}
+
+factory -> singleton: 反例 {class: fallback_edge}
+factory -> create_b: Depends(get_db) {class: primary_edge}
+factory -> create_a: Depends(get_db) {class: primary_edge}
+create_a -> close_a: yield db 注入端点 A {class: primary_edge}
+create_b -> close_b: yield db 注入端点 B {class: primary_edge}

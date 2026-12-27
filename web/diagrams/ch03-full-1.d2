@@ -1,0 +1,12 @@
+# 对列表调用 iter() 每次都会新建游标；生成器本身就是迭代器，耗尽后不能倒回开头。
+...@styles/handbook
+direction: right
+
+reusable: "可反复遍历的对象\nlist、dict、str、range" {class: secondary_service; width: 196}
+generator: "生成器\n用 yield 逐行产出" {class: secondary_service; width: 196}
+cursor: "一次性迭代器 it\niter(it) is it" {class: primary_service; width: 178}
+exhausted: "StopIteration\n耗尽，不能回退" {class: secondary_service; width: 164}
+
+reusable -> cursor: iter() 新建 {class: primary_edge}
+generator -> cursor: 本身就是 {class: secondary_edge}
+cursor -> exhausted: 反复 next(it) {class: primary_edge}

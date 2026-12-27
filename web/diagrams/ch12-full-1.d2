@@ -1,0 +1,15 @@
+# 给 order 挂两个控制台 Handler 会把同一条日志打印两遍，挂载前检查 logger.handlers 可避免重复。
+...@styles/handbook
+vars: {d2-config: {layout-engine: dagre}}
+direction: down
+
+source: "Logger：order 放行 INFO\nlogger.info(\"订单创建\")" {class: primary_service; width: 330; height: 72}
+duplicate: "新建第二个 StreamHandler" {class: warning; width: 330; height: 62}
+console: "StreamHandler 写入控制台" {class: secondary_service; width: 330; height: 62}
+repeated: "同一行再输出 1 次，共 2 行\n… [INFO] order: 订单创建" {class: failure; width: 330; height: 72}
+output: "控制台输出 1 行\n… [INFO] order: 订单创建" {class: success; width: 330; height: 72}
+
+source -> duplicate: 未查重，再挂一个 {class: fallback_edge}
+source -> console: addHandler 挂载一次 {class: primary_edge}
+duplicate -> repeated: 同样的 Formatter {class: fallback_edge}
+console -> output: Formatter 排版 {class: primary_edge}

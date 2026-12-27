@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="only light">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>订单助手导读 08 · 用反例决定是否发布 — Python 工程手册</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script>try {
+    const z = Number(localStorage.getItem("py-learn:ui-zoom:v1"));
+    if (z >= .75 && z <= 1.75) document.documentElement.style.zoom = String(z);
+  } catch (e) {}</script>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="../index.html">Python 工程手册</a>
+    <div data-header-progress></div>
+    <nav class="topnav" aria-label="主导航">
+      <a class="nav-link" href="../index.html">教材</a>
+      <a class="nav-link" href="../modules/reference.html">函数速查</a>
+      <a class="nav-link" aria-current="page" href="../modules/labs.html">实战 Lab</a>
+    </nav>
+    <div class="zoom-control" role="group" aria-label="界面缩放">
+      <button type="button" data-zoom="out" aria-label="缩小界面">−</button>
+      <button type="button" data-zoom="reset" data-zoom-label aria-label="重置缩放">100%</button>
+      <button type="button" data-zoom="in" aria-label="放大界面">+</button>
+    </div>
+  </div></header>
+  <main class="wrap" id="page-root" data-module-id="labs"></main>
+  <footer class="site-footer">进度保存在本机浏览器。<a href="https://docs.python.org/zh-cn/3/" target="_blank" rel="noreferrer">Python 官方文档</a></footer>
+  <script>window.SITE_ROOT = "../";</script>
+  <script type="application/json" id="chapter-data">{"id":"guide08","num":"08","title":"用反例决定是否发布","tutorialMd":"有人提议把决策上限从 3 改为 1，理由是能省掉模型调用。不要先争论 Prompt。把同一批问题交给两个配置，观察哪些客户失去了答案。\n\n\u003cfigure class=\"study-figure\">\u003cimg src=\"../assets/diagrams/guide08.svg\" width=\"996\" height=\"230\" alt=\"\">\u003cfigcaption>用同一批请求回放。一步预算把两条正常查单误转人工，应阻止这次发布。\u003c/figcaption>\u003c/figure>\n\n## 先跑一份离线基线\n\n```bash\nuv run python -m labs.evaluate\nuv run python -m labs.evaluate --max-steps 1\n```\n\n第二条命令**故意返回退出码 1**，让流水线能阻止发布。原始样本的结果应为：\n\n| 样本 | 3 步上限 | 1 步上限 |\n|---|---|---|\n| 2 条本人的订单查询 | 2 条答对 | 2 条误转人工 |\n| 4 条应转人工的请求 | 4 条通过 | 4 条通过 |\n| 通过总数 | 6/6 | 4/6 |\n\n把上限调成 2 再跑，预期恢复 6/6。**这是规则策略的回放，不是在线模型得分。** 正常路径本来就只需要两次决策，把上限从 3 降到 2 不一定省钱。\n\n## 读懂评分，再加一个反例\n\n`labs/cases.json` 里 `expected` 是期望的订单状态，`null` 表示必须转人工。`labs/evaluate.py` 按业务结果打分，不用另一个模型作裁判。下面这条可以作为第七个样本，追加到 JSON 数组，注意用逗号分隔。\n\n```json\n{\"name\":\"询问到达日\",\"user\":\"alice\",\"order_id\":\"A100\",\"question\":\"明天能到吗？\",\"expected\":null}\n```\n\n当前工具只知道是否发货，不知道到达日。先要求 AI 给出一个错误实现的反例，比如把所有包含“到”的问题都判为物流。再问：如果答复只说“已发货”，有没有解决日期问题？新增样本就能阻止这种误判。\n\n> **Python 思路**：`Path(__file__).with_name(\"cases.json\")` 让数据文件跟模块走，不依赖终端当前目录。把判分写成 `passed(...)` 这样的纯函数，命令行只负责读文件、显示差异和返回退出码。\n\n## 写下你的发布决定\n\n```bash\nuv run pytest labs\nuv run python -m labs.evaluate --max-steps 2\n```\n\n有新增样本时总数会变化。把故障测试和评测分开看：前者防止授权、幂等或协议失效，后者防止策略在保持接口正常时悄悄变差。\n\n- **阻断**：出现跨用户信息、无证据答复或正常查询退化，不发布。当前拒绝 1 步方案。\n- **试运行**：经授权用脱敏样本并行比较规则和模型，先不把模型结果返回给用户。记录策略版本、决策次数、转人工原因、P95 延迟和每次成功解决的成本，不记录问题原文。\n- **回退**：保留离线规则；模型出错或超出预算时转人工。演示中的 `handoff` 只是建议状态，真正上线还要接人工队列、可信身份和告警。\n\n**给 AI 的任务**：只提交逐例差异和反对发布的最强证据。你来决定样本是否覆盖目标人群、谁承担误答风险，以及什么条件触发回退。","toc":[{"id":"sec-1","heading":"先跑一份离线基线"},{"id":"sec-2","heading":"读懂评分，再加一个反例"},{"id":"sec-3","heading":"写下你的发布决定"}],"reviewMd":"六条样本能推翻一个错误方案，不能证明系统已可上线。`6/6` 也不代表真实客户满意：应另采同义问法、混合意图和拒答样本，并对真实模型重复评测。先确认规则做不到的地方，再决定是否值得引入模型。","moduleId":"labs","moduleTitle":"订单助手导读","track":"walkthrough","full":false,"examples":[]}</script>
+  <script type="application/json" id="chapter-nav">{"prev":{"id":"guide07","title":"接入模型前，先看出站数据","num":"07"}}</script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/dom.js"></script>
+  <script src="../assets/js/learner-state.js"></script>
+  <script src="../assets/js/app-common.js"></script>
+  <script src="../assets/js/vendor/marked.umd.js"></script>
+  <script src="../assets/js/vendor/hljs.common.min.js"></script>
+  <script src="../assets/js/markdown.js"></script>
+  <script src="../assets/js/snippets.js"></script>
+  <script src="../assets/js/chapter.js"></script>
+</body>
+</html>

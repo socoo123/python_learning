@@ -1,0 +1,27 @@
+# archive_large_logs 在搬运前统计 scanned，搬运后再按扩展名分组；freed_bytes 统计整个归档目录。
+...@styles/handbook
+
+direction: right
+archive: archive_large_logs(log_dir, archive_dir, threshold) {
+  class: boundary
+  before: ① 归档前 {
+    class: boundary
+    grid-columns: 1
+    grid-gap: 14
+    prepare: "ensure_dir(archive_dir)\n先建归档目录" {class: secondary_service; width: 216}
+    scan: "file_size_report(log_dir)\nscanned = 顶层文件数" {class: secondary_service; width: 216}
+    select_files: "筛出文件名 names\nsize >= threshold" {class: primary_service; width: 216}
+  }
+  move: "② archive_files\n(names, archive_dir)\narchived = 成功移动数" {class: primary_service; width: 228}
+  after: ③ 归档后 {
+    class: boundary
+    grid-columns: 1
+    grid-gap: 14
+    group: "group_by_extension(log_dir)\n剩余分组 remaining_by_ext" {class: secondary_service; width: 271}
+    total: "total_size(archive_dir)\n归档总字节数 freed_bytes" {class: secondary_service; width: 271}
+    report: 返回四项统计的字典 {class: success; width: 271}
+  }
+
+  before -> move: {class: primary_edge}
+  move -> after: {class: primary_edge}
+}

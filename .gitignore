@@ -7,12 +7,19 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
 .mypy_cache/
 .ruff_cache/
 
 # 本地数据 / 密钥（AI 章节会用到 API key，绝不提交）
 .env
 *.local
+labs/tickets.sqlite3*
+labs/work/
+labs/projects/**/*.sqlite3*
+/exam.sqlite3*
 
 # IDE
 .idea/

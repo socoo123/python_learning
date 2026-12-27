@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="only light">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>订单助手导读 01 · 从一张工单读懂 Python — Python 工程手册</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script>try {
+    const z = Number(localStorage.getItem("py-learn:ui-zoom:v1"));
+    if (z >= .75 && z <= 1.75) document.documentElement.style.zoom = String(z);
+  } catch (e) {}</script>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="../index.html">Python 工程手册</a>
+    <div data-header-progress></div>
+    <nav class="topnav" aria-label="主导航">
+      <a class="nav-link" href="../index.html">教材</a>
+      <a class="nav-link" href="../modules/reference.html">函数速查</a>
+      <a class="nav-link" aria-current="page" href="../modules/labs.html">实战 Lab</a>
+    </nav>
+    <div class="zoom-control" role="group" aria-label="界面缩放">
+      <button type="button" data-zoom="out" aria-label="缩小界面">−</button>
+      <button type="button" data-zoom="reset" data-zoom-label aria-label="重置缩放">100%</button>
+      <button type="button" data-zoom="in" aria-label="放大界面">+</button>
+    </div>
+  </div></header>
+  <main class="wrap" id="page-root" data-module-id="labs"></main>
+  <footer class="site-footer">进度保存在本机浏览器。<a href="https://docs.python.org/zh-cn/3/" target="_blank" rel="noreferrer">Python 官方文档</a></footer>
+  <script>window.SITE_ROOT = "../";</script>
+  <script type="application/json" id="chapter-data">{"id":"guide01","num":"01","title":"从一张工单读懂 Python","tutorialMd":"Alice 问：“我的订单到哪了？”先跑完整条请求，再读决定答案的几行代码。你只需要知道：身份来自哪，订单属于谁，查不到时怎么办。\n\n\u003cfigure class=\"study-figure\">\u003cimg src=\"../assets/diagrams/guide01.svg\" width=\"1065\" height=\"212\" alt=\"\">\u003cfigcaption>由已认证的 Alice 查询订单。相同的工具可以返回本人的发货状态，但不能返回 Bob 的记录。\u003c/figcaption>\u003c/figure>\n\n## 先看请求跑完\n\n准备 Python 3.11+ 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。以下命令都在仓库根目录运行。首次安装依赖需要网络，实验本身不访问模型服务。\n\n```bash\nuv run python -m labs.demo\n```\n\n`-m labs.demo` 对应 `labs/demo.py`。它在临时目录建库，用 `TestClient` 在进程内发 HTTP 请求，退出就清理。看到两次建单返回同一个 ID、最后一次 `status` 为 `answered`，说明整条链路走通了。\n\n## 不急着建 Service 类\n\n打开 `labs/agent.py`。订单样本是一张小字典，键是 `(用户, 订单号)` 这个不可变元组。下面这段可以粘到 `uv run python` 交互环境里：\n\n```python\nfrom labs.agent import lookup_order\n\nprint(lookup_order(\"alice\", \"A100\"))  # 已发货\nprint(lookup_order(\"alice\", \"B200\"))  # None\nprint(lookup_order(\"bob\", \"B200\"))    # 待发货\n```\n\nJava 里也许会定义一个复合键和一个 Repository。这里先把查找写成模块函数，调用方只需要知道返回值是 `str | None`。以后接数据库，换掉函数内部的数据来源即可。\n\n> **Python 思路**：`mapping[key]` 表示“必须存在”，缺失就抛 `KeyError`；`mapping.get(key)` 表示“允许缺失”。判断缺失用 `is None`，别把 `0`、空字符串和缺失混为一谈。\n\n## 换一个条件试试\n\n```bash\nuv run python -m labs.demo --order B200\n```\n\n身份仍是 Alice。最后一行应该出现 `lookup_order` 和 `handoff`，不能出现 Bob 的发货状态。注意：工单里展示用户自己提交的编号，不等于允许查询该编号对应的事实。\n\n**给 AI 的任务**：请只解释 `labs/demo.py` 中 `main()` 到 `suggest()` 的调用路径，区分本地函数调用、HTTP 请求和数据库操作。再指出换成真实订单服务时，哪一个函数需要超时策略。","toc":[{"id":"sec-1","heading":"先看请求跑完"},{"id":"sec-2","heading":"不急着建 Service 类"},{"id":"sec-3","heading":"换一个条件试试"}],"reviewMd":"`TestClient` 经过真实的路由和校验，但不占用 TCP 端口；默认决策来自规则，不是一次模型推理。接外部订单服务时，`lookup_order` 是新增 I/O 的位置。应区分“查不到”和“上游不可用”的内部指标，客户侧都不能编造答案。","moduleId":"labs","moduleTitle":"订单助手导读","track":"walkthrough","full":false,"examples":[]}</script>
+  <script type="application/json" id="chapter-nav">{"next":{"id":"guide02","title":"让 FastAPI 拒绝坏请求","num":"02"}}</script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/dom.js"></script>
+  <script src="../assets/js/learner-state.js"></script>
+  <script src="../assets/js/app-common.js"></script>
+  <script src="../assets/js/vendor/marked.umd.js"></script>
+  <script src="../assets/js/vendor/hljs.common.min.js"></script>
+  <script src="../assets/js/markdown.js"></script>
+  <script src="../assets/js/snippets.js"></script>
+  <script src="../assets/js/chapter.js"></script>
+</body>
+</html>

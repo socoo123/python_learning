@@ -1,0 +1,16 @@
+# 从空缓存开始连查两次 KB-001，只有第一次扫描目录；递归 fib 同样能复用已算过的子问题。
+...@styles/handbook
+
+vars: {d2-config: {layout-engine: dagre}}
+direction: down
+
+lookup: "query_product(\"KB-001\")\n这个 sku 已有缓存？" {class: decision; height: 120}
+scan: 扫描目录并缓存商品 {class: primary_service; height: 56}
+first: "返回查到的商品\nmisses = 1" {class: secondary_service; width: 224; height: 68}
+repeat: "直接返回缓存商品\nhits = 1" {class: success; width: 224; height: 68}
+fib: "fib(5) 中的 fib(3) 只算一次\n调用量 O(2ⁿ) → O(n)" {class: annotation}
+
+lookup -> repeat: 第二次 · hit {class: secondary_edge}
+lookup -> scan: 第一次 · miss {class: primary_edge}
+scan -> fib: 同理 {class: async_edge}
+scan -> first: {class: primary_edge}

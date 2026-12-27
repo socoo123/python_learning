@@ -1,0 +1,16 @@
+# alice 登录后用 Bearer 令牌读取自己的账号；bob 的令牌也有效，但 require_admin 会在看板端点执行前返回 403。
+...@styles/handbook
+
+shape: sequence_diagram
+
+client: 客户端 {class: primary_service}
+login: "登录\n核对表单密码" {class: secondary_service}
+profile: "当前用户\n提取令牌并验签" {class: secondary_service}
+dashboard: "管理员看板\n验签后检查角色" {class: secondary_service}
+
+client -> login: "POST /token · alice 与密码" {class: primary_edge}
+login -> client: "200 · access_token" {class: secondary_edge}
+client -> profile: "GET /me · 携带 alice 的 Bearer 令牌" {class: primary_edge}
+profile -> client: "200 · alice，role: admin" {class: secondary_edge}
+client -> dashboard: "GET /admin/stats · 改用 bob 的 Bearer 令牌" {class: primary_edge}
+dashboard -> client: "403 · bob 的角色是 user，require_admin 拒绝访问" {class: fallback_edge}

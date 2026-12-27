@@ -1,0 +1,18 @@
+# detail(3) 并发查商品、价格和库存，gather 按传入顺序返回结果，与哪项先完成无关。
+...@styles/handbook
+
+direction: right
+request: "detail(3)\nawait asyncio.gather(...)" {class: primary_service}
+product: "① 查商品\n设计模式" {class: secondary_service}
+price: "② 查价格\n75.5" {class: secondary_service}
+stock: "③ 查库存\n128" {class: secondary_service}
+ordered: "按传入顺序解包\nproduct, price, stock" {class: primary_service}
+response: "200\n商品详情" {class: success}
+
+request -> product: {class: primary_edge}
+request -> price: {class: primary_edge}
+request -> stock: {class: primary_edge}
+product -> ordered: {class: primary_edge}
+price -> ordered: {class: primary_edge}
+stock -> ordered: {class: primary_edge}
+ordered -> response: {class: primary_edge}

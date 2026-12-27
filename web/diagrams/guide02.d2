@@ -1,0 +1,15 @@
+# X-User 负责身份，TicketIn 校验业务字段。只有两者均通过，路由才会创建工单。
+...@styles/handbook
+
+direction: right
+
+auth: "current_user\n读取 X-User" {class: primary_service}
+schema: "TicketIn\n去空白后再判空" {class: primary_service}
+created: "进入建单逻辑" {class: success}
+missing: "401 · 缺少身份" {class: failure}
+invalid: "422 · 问题为空" {class: failure}
+
+auth -> schema: "身份有效" {class: primary_edge}
+auth -> missing: "未提供" {class: fallback_edge}
+schema -> created: "字段合法" {class: primary_edge}
+schema -> invalid: "仅有空格" {class: fallback_edge}

@@ -1,0 +1,14 @@
+# 客户端必须原样保留 assistant 的 tool_use，紧接着用 user 的 tool_result 回传同一个调用 ID，否则 API 会拒收。
+...@styles/handbook
+
+shape: sequence_diagram
+api: Anthropic API {class: secondary_service}
+client: 客户端 {class: primary_service}
+tool: 工具 {class: secondary_service}
+
+client -> api: 提交问题与 tools（含 input_schema） {class: primary_edge}
+api -> client: "tool_use（id = toolu_01），无需解析文本" {class: secondary_edge}
+client -> tool: "按 name 和 input 调用\nlookup_product(\"机械键盘\")" {class: primary_edge}
+tool -> client: 返回观察：KB-001，库存 12 件 {class: secondary_edge}
+client -> api: "assistant 原样保留 tool_use（id = toolu_01）\nuser 紧接 tool_result（tool_use_id = toolu_01）" {class: primary_edge}
+api -> client: "本例返回最终文本：机械键盘有货，库存 12 件\n若 ID 不匹配，API 会拒收请求" {class: secondary_edge}

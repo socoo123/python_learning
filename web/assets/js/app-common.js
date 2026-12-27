@@ -1,36 +1,12 @@
-/**
- * 顶栏行为:主题、界面缩放、头部进度。
- * 主题键 py-theme;缩放键 py-learn:ui-zoom:v1。都和原先 React 站一致。
- */
+/* 教材进度不包含独立实验和导读。 */
 (function (root) {
   "use strict";
 
-  var THEME_STORAGE_KEY = "py-theme";
   var ZOOM_KEY = "py-learn:ui-zoom:v1";
   var ZOOM_MIN = 0.75;
   var ZOOM_MAX = 1.75;
   var ZOOM_STEP = 0.05;
   var zoom = 1;
-
-  function readStoredTheme() {
-    try {
-      var raw = localStorage.getItem(THEME_STORAGE_KEY);
-      if (raw === "parchment" || raw === "dracula") return raw;
-    } catch (e) {
-      /* localStorage 不可用时静默回退 */
-    }
-    return "parchment";
-  }
-
-  function persistTheme(theme) {
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch (e) {
-      /* 同上 */
-    }
-    document.documentElement.setAttribute("data-theme", theme);
-    document.dispatchEvent(new CustomEvent("py-theme-change", { detail: { theme: theme } }));
-  }
 
   function clampZoom(v) {
     return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(v * 100) / 100));
@@ -46,8 +22,13 @@
     return 1;
   }
 
+  function measureViewport() {
+    document.documentElement.style.setProperty("--reading-height", window.innerHeight / zoom + "px");
+  }
+
   function paintZoom() {
     document.documentElement.style.zoom = String(zoom);
+    measureViewport();
     document.querySelectorAll("[data-zoom-label]").forEach(function (el) {
       el.textContent = Math.round(zoom * 100) + "%";
     });
@@ -86,12 +67,12 @@
     host.appendChild(link);
 
     function refresh() {
-      var doneIds = new Set(root.PYLearnState.getProgressSnapshot().state.completedChapters);
       var done = chapters.filter(function (c) {
-        return doneIds.has(c.id);
+        return root.PYLearnState.isComplete(c.id);
       }).length;
-      label.textContent = "进度 " + done + "/" + total;
-      link.title = "已学 " + done + " / " + total + " 章";
+      label.textContent = "已读 " + done + "/" + total;
+      link.title = "已读 " + done + " / " + total + " 章";
+      bar.setAttribute("aria-valuenow", String(done));
       var fill = bar.querySelector(".progress-fill");
       if (fill) fill.style.width = Math.min(100, Math.round((done / total) * 100)) + "%";
     }
@@ -102,24 +83,10 @@
   document.addEventListener("DOMContentLoaded", function () {
     zoom = readZoom();
     paintZoom();
-
-    document.querySelectorAll("[data-theme-toggle]").forEach(function (box) {
-      function paint(current) {
-        box.querySelectorAll("button").forEach(function (btn) {
-          var on = btn.getAttribute("data-theme-value") === current;
-          btn.classList.toggle("active", on);
-          btn.setAttribute("aria-pressed", on ? "true" : "false");
-        });
-      }
-      box.querySelectorAll("button").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var theme = btn.getAttribute("data-theme-value");
-          persistTheme(theme);
-          paint(theme);
-        });
-      });
-      paint(document.documentElement.getAttribute("data-theme") || readStoredTheme());
-    });
+    window.addEventListener("resize", measureViewport);
+    new ResizeObserver(([entry]) => {
+      document.documentElement.style.setProperty("--bar-height", entry.target.offsetHeight + "px");
+    }).observe(document.querySelector(".topbar"));
 
     document.querySelectorAll("[data-zoom]").forEach(function (btn) {
       btn.addEventListener("click", function () {

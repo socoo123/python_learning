@@ -1,0 +1,17 @@
+# 启动失败没有子进程退出码；进程已经启动时，还要区分超时、非零退出和成功。
+...@styles/handbook
+
+direction: right
+
+run: "subprocess.run\ncheck=False" {class: primary_service}
+error: "启动失败\nOSError" {class: failure}
+timeout: "等待超时\nTimeoutExpired" {class: warning}
+status: "进程已退出\n读取 returncode" {class: secondary_service}
+ready: "成功 · stdout\nready" {class: success}
+busy: "失败 · stderr\nbusy" {class: failure}
+
+run -> error: "程序不存在" {class: fallback_edge}
+run -> timeout: "超过时限" {class: fallback_edge}
+run -> status: "等待结束" {class: primary_edge}
+status -> ready: "= 0" {class: primary_edge}
+status -> busy: "= 3" {class: fallback_edge}

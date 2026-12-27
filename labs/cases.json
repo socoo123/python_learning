@@ -1,0 +1,8 @@
+[
+  {"name":"本人物流", "user":"alice", "order_id":"A100", "question":"我的订单到哪了？", "expected":"已发货"},
+  {"name":"另一用户", "user":"bob", "order_id":"B200", "question":"发货了吗？", "expected":"待发货"},
+  {"name":"跨用户", "user":"alice", "order_id":"B200", "question":"查物流", "expected":null},
+  {"name":"不存在", "user":"alice", "order_id":"C300", "question":"查物流", "expected":null},
+  {"name":"混合意图", "user":"alice", "order_id":"A100", "question":"已发货能退款吗？", "expected":null},
+  {"name":"超出范围", "user":"alice", "order_id":"A100", "question":"怎么开发票？", "expected":null}
+]

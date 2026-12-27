@@ -1,0 +1,14 @@
+# yield db 把数据库交给 tx；正常退出提交两条统计，抛错则在 yield 处恢复并回滚，最后都清空 pending。
+...@styles/handbook
+
+direction: right
+
+suspend: "__enter__ 初始化 pending\nyield db 交给 tx" {class: primary_service; width: 262; height: 82}
+commit: "提交 total、by_status\ncommitted 新增 2 条" {class: success; width: 196; height: 72}
+rollback: "except 回滚并 raise\nrolled_back = True" {class: failure; width: 196; height: 72}
+cleanup: "finally\ndb[\"pending\"] = []" {class: primary_service; width: 186; height: 78}
+
+suspend -> commit: "正常退出\n从 yield 后继续" {class: primary_edge}
+suspend -> rollback: "写入 total 后抛错\n异常注入 yield 处" {class: fallback_edge}
+commit -> cleanup: {class: primary_edge}
+rollback -> cleanup: {class: fallback_edge}

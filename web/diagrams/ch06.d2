@@ -1,0 +1,14 @@
+# 两次调用 batch(saved)，第一批提交 11，第二批因 RuntimeError 回滚并重抛；两次退出都清空 rows，saved 只保留 11。
+...@styles/handbook
+
+direction: right
+
+write_rows: "pending = []\nyield pending 交给 rows" {class: primary_service; width: 246; height: 82}
+commit: "else 提交 11\nsaved = [11]" {class: success; width: 148; height: 72}
+rollback: "except 回滚 12\nraise 重抛异常" {class: failure; width: 148; height: 72}
+cleanup: "finally\npending.clear()" {class: primary_service; width: 162; height: 78}
+
+write_rows -> commit: "rows.append(11)\n正常结束" {class: primary_edge}
+write_rows -> rollback: "rows.append(12)\n抛出 RuntimeError" {class: fallback_edge}
+commit -> cleanup: {class: primary_edge}
+rollback -> cleanup: {class: fallback_edge}

@@ -1,0 +1,13 @@
+# 先排除 None，再调用字符串方法；空列表和首项为 0 是两种结果。
+...@styles/handbook
+
+direction: right
+
+items: "page.items\nlist[str]" {class: secondary_service}
+first: "first(items)\nstr | None" {class: primary_service}
+some: "sku.upper()\nKB-01" {class: secondary_service}
+none: "显示“空页”" {class: secondary_service}
+
+items -> first: "取首项" {class: primary_edge}
+first -> some: "不是 None" {class: primary_edge}
+first -> none: "是 None" {class: secondary_edge}

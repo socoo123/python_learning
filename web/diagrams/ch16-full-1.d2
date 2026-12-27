@@ -1,0 +1,14 @@
+# 默认请求作用域下，get_db 先记录 open；无论端点返回 200 还是抛出 404，finally 都会向 DB_AUDIT 追加 close。
+...@styles/handbook
+
+direction: right
+
+setup: "get_db 记录 open\nyield session" {class: primary_service; width: 186; height: 86}
+found: "GET /orders\n正常返回 200" {class: success; width: 184; height: 86}
+missing: "GET /orders/99999\n端点抛出 404" {class: failure; width: 184; height: 86}
+cleanup: "finally\n记录 close" {class: primary_service; width: 148; height: 86}
+
+setup -> found: 注入 db {class: primary_edge}
+setup -> missing: 注入 db {class: secondary_edge}
+found -> cleanup: 响应后 {class: primary_edge}
+missing -> cleanup: 响应前 {class: fallback_edge}

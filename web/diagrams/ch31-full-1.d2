@@ -1,0 +1,24 @@
+# 生产环境复用离线建好的向量库，每次只编码问题，取出最相关的 k 个片段并编号，让模型引用原文作答。
+...@styles/handbook
+grid-columns: 1
+grid-gap: 20
+
+offline: 离线建库 · 文档更新时维护 {
+  class: boundary
+  direction: right
+  docs: "文档\n售后政策" {class: secondary_service; width: 154; height: 74}
+  chunk: "① 切片\nchunk_text" {class: secondary_service; width: 154; height: 74}
+  embed: "② 向量化\nembedding" {class: secondary_service; width: 154; height: 74}
+  store: "向量库\n片段与向量" {class: datastore; width: 154; height: 122}
+  docs -> chunk -> embed -> store: {class: secondary_edge}
+}
+
+online: 在线查询 · 生产环境复用向量库，作业里每次提问都重建 {
+  class: boundary
+  direction: right
+  encode: "③ 编码问题\n支持退货吗？" {class: primary_service; width: 154; height: 74}
+  retrieve: "库内检索 top-k\n按余弦排序" {class: primary_service; width: 154; height: 74}
+  context: "④ 片段编号\n拼入 prompt" {class: primary_service; width: 154; height: 74}
+  llm: "⑤ LLM 作答\n标注 [资料1]" {class: success; width: 154; height: 74}
+  encode -> retrieve -> context -> llm: {class: primary_edge}
+}

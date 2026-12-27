@@ -1,0 +1,15 @@
+# 缓存容量为 2 时，按 ABACB 查价，第三次命中 A，第四次存入 C 时淘汰 B；另查 X 抛出的异常不进缓存。
+...@styles/handbook
+
+direction: right
+
+lookup: "price(sku)\n命中缓存？" {class: decision; width: 216}
+reuse: "第 3 次查 A\n返回原对象 80" {class: success; width: 166}
+scan: "遍历 catalog\n查找 sku" {class: primary_service; width: 166}
+store: "存入 C，淘汰 B\n返回 60" {class: success; width: 192}
+missing: "抛出 KeyError('X')\n不写入缓存" {class: failure; width: 192}
+
+lookup -> reuse: 是 {class: secondary_edge}
+lookup -> scan: 否 {class: primary_edge}
+scan -> store: 第 4 次查 C {class: primary_edge}
+scan -> missing: 另查 X {class: fallback_edge}

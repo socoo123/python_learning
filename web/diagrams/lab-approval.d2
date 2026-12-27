@@ -1,0 +1,15 @@
+# 提案不是工单。审批通过后才写工单，重放同一审批只返回原回执。
+...@styles/handbook
+
+direction: right
+
+proposal: "INC-431\n证据与提案" {class: secondary_service}
+pending: "pending\n还没建单" {class: primary_service}
+created: "created\n一张工单" {class: success}
+rejected: "rejected\n不建单" {class: secondary_service}
+no: "申请人自批\n403" {class: failure}
+
+proposal -> pending: "持久化" {class: primary_edge}
+pending -> created: "Lin 批准" {class: primary_edge}
+pending -> rejected: "Lin 驳回" {class: secondary_edge}
+pending -> no: "Alice 自批" {class: fallback_edge}

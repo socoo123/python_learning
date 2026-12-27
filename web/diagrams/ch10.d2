@@ -1,0 +1,15 @@
+# 正则匹配到的是候选地址。256.1.1.1 外形合规，却过不了每段不超过 255 的检查。
+...@styles/handbook
+
+direction: right
+
+ip: "IP.findall\n按格式找候选" {class: primary_service}
+good: "10.0.1.2" {class: secondary_service}
+bad: "256.1.1.1" {class: secondary_service}
+allow: "True · 合法地址" {class: success}
+deny: "False · 首段越界" {class: failure}
+
+ip -> good: "候选 1" {class: primary_edge}
+ip -> bad: "候选 2" {class: secondary_edge}
+good -> allow: "均 ≤ 255" {class: primary_edge}
+bad -> deny: "256 > 255" {class: fallback_edge}

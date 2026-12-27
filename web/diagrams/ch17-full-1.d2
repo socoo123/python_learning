@@ -1,0 +1,16 @@
+# 维护时，最后注册的 maintenance_guard 直接拒绝商品请求，只有放行的探活请求才进入 log_requests 并带回耗时头。
+...@styles/handbook
+
+vars: {d2-config: {layout-engine: dagre}}
+direction: down
+
+server: "客户端 ↔ ServerErrorMiddleware\n请求向下，响应向上" {class: secondary_service; width: 385; height: 70}
+guard: "maintenance_guard\n用户中间件中最后注册，最先拦截" {class: primary_service; width: 385; height: 76}
+timer: "log_requests\n先计时，返回时记日志、加耗时头" {class: primary_service; width: 385; height: 76}
+router: "CORS ↔ 路由与异常处理器\nGET /health → 200" {class: secondary_service; width: 385; height: 70}
+blocked: "503 JSON · 不调 call_next\n无访问日志、无耗时头" {class: warning; width: 267; height: 76}
+
+server <-> guard: {class: primary_edge}
+guard <-> timer: "/health 放行" {class: primary_edge}
+guard -> blocked: "维护中访问 /products/1" {class: fallback_edge}
+timer <-> router: "await call_next(request)" {class: primary_edge}

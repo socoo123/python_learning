@@ -1,0 +1,16 @@
+# 先按用户和幂等键尝试插入。键冲突后再比内容，绝不覆盖旧工单。
+...@styles/handbook
+
+direction: right
+vars: {d2-config: {layout-engine: dagre}}
+
+insert: "INSERT\nowner + request_key" {class: primary_service}
+fresh: "201 · 新工单" {class: success}
+compare: "比较订单号和问题" {class: secondary_service}
+retry: "200 · 复用原 ID" {class: success}
+conflict: "409 · 拒绝覆盖" {class: failure}
+
+insert -> fresh: "写入一行" {class: primary_edge}
+insert -> compare: "键已存在" {class: secondary_edge}
+compare -> retry: "相同" {class: primary_edge}
+compare -> conflict: "不同" {class: fallback_edge}

@@ -1,0 +1,53 @@
+# Web 教材版 minimal-light：蓝色粗线标出主路径，青色柱体表示存储，状态同时用文字和边框区分。
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-id: 0
+    center: true
+    pad: 18
+  }
+}
+classes: {
+  primary_service: {
+    style: {fill: "#eaf2ff"; stroke: "#295da0"; stroke-width: 3; font-color: "#193d70"; bold: true; font-size: 20; border-radius: 8}
+  }
+  secondary_service: {
+    style: {fill: "#f7f8f6"; stroke: "#82928e"; stroke-width: 1; font-color: "#253839"; font-size: 18; border-radius: 8}
+  }
+  boundary: {
+    style: {fill: "#fcfcf9"; stroke: "#acb6b1"; stroke-width: 1; stroke-dash: 3; font-color: "#495952"; font-size: 20; border-radius: 12}
+  }
+  datastore: {
+    shape: cylinder
+    style: {fill: "#e3f4f3"; stroke: "#17716e"; stroke-width: 2; font-color: "#174c49"; font-size: 18}
+  }
+  decision: {
+    shape: diamond
+    style: {fill: "#fff5dc"; stroke: "#a46b1c"; stroke-width: 2; font-color: "#674212"; font-size: 18}
+  }
+  success: {
+    style: {fill: "#edf7ef"; stroke: "#34734c"; stroke-width: 2; font-color: "#205037"; font-size: 18; border-radius: 8}
+  }
+  warning: {
+    style: {fill: "#fff5dc"; stroke: "#9a5b10"; stroke-dash: 3; stroke-width: 2; font-color: "#674212"; font-size: 18; border-radius: 8}
+  }
+  failure: {
+    style: {fill: "#fff1ee"; stroke: "#aa4837"; stroke-width: 2; double-border: true; font-color: "#792c20"; font-size: 18}
+  }
+  annotation: {
+    shape: text
+    style: {font-color: "#4b5957"; font-size: 16}
+  }
+  primary_edge: {
+    style: {stroke: "#295da0"; stroke-width: 3; font-color: "#193d70"; font-size: 16; bold: true}
+  }
+  secondary_edge: {
+    style: {stroke: "#697d77"; stroke-width: 1; font-color: "#414f4c"; font-size: 16}
+  }
+  async_edge: {
+    style: {stroke: "#17716e"; stroke-width: 2; stroke-dash: 4; font-color: "#174c49"; font-size: 16}
+  }
+  fallback_edge: {
+    style: {stroke: "#985417"; stroke-width: 2; stroke-dash: 3; font-color: "#7b3d13"; font-size: 16}
+  }
+}

@@ -1,0 +1,15 @@
+# get_current_user 拒绝缺失或无效的令牌并返回 401；认证通过后，require_admin 才会检查角色，用 403 拒绝普通用户。
+...@styles/handbook
+
+direction: right
+
+authenticate: "get_current_user\n校验 X-Token" {class: primary_service; width: 182; height: 82}
+unauthorized: "401 未认证\n不再检查角色" {class: failure; width: 176; height: 82}
+authorize: "require_admin\nrole == \"admin\" ?" {class: primary_service; width: 176; height: 82}
+forbidden: "403 无权限\n不调用端点" {class: failure; width: 174; height: 82}
+endpoint: "GET /admin/stats\n执行 admin_stats" {class: success; width: 174; height: 82}
+
+authenticate -> authorize: 注入 user {class: primary_edge}
+authenticate -> unauthorized: 缺失或无效 {class: fallback_edge}
+authorize -> endpoint: tok-admin {class: primary_edge}
+authorize -> forbidden: tok-alice {class: fallback_edge}

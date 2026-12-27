@@ -1,0 +1,29 @@
+# Duck 的两条继承路径在查找时排成一条链：fly 在 Flyer 命中，swim 在 Swimmer 命中，object 只出现一次。
+...@styles/handbook
+
+grid-columns: 1
+vertical-gap: 16
+
+inheritance: "直接继承关系：子类 → 基类" {
+  class: boundary
+  direction: right
+  duck: "class Duck(Flyer, Swimmer):" {class: primary_service; height: 64}
+  swimmer: "Swimmer\nswim()" {class: secondary_service; width: 142; height: 68}
+  flyer: "Flyer\nfly()" {class: secondary_service; width: 142; height: 68}
+  root: object {class: secondary_service; width: 126; height: 64}
+
+  duck -> swimmer -> root: {class: secondary_edge}
+  duck -> flyer -> root: {class: secondary_edge}
+}
+
+lookup: "Duck.__mro__  ·  从左到右查找，命中即停" {
+  class: boundary
+  direction: right
+  duck: "Duck\n先查本类" {class: secondary_service; width: 122; height: 76}
+  flyer: "Flyer\n命中 fly()" {class: primary_service; width: 148; height: 76}
+  swimmer: "Swimmer\n命中 swim()" {class: primary_service; width: 148; height: 76}
+  root: "object\n只出现一次" {class: secondary_service; width: 132; height: 76}
+
+  duck -> flyer -> swimmer: {class: primary_edge}
+  swimmer -> root: {class: secondary_edge}
+}

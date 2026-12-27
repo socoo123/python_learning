@@ -1,0 +1,20 @@
+# 同一线程里，逐个 await 要等约 150 ms；gather 让三次独立的 I/O 等待重叠，只需约 50 ms。
+...@styles/handbook
+
+grid-columns: 1
+grid-gap: 16
+serial: "逐个 await · 上一项返回后才发起下一项，共约 150 ms" {
+  class: boundary
+  grid-columns: 3
+  grid-gap: 12
+  product: "0–50 ms · 查商品\nfetch_product" {class: secondary_service; width: 244; height: 84}
+  price: "50–100 ms · 查价格\nfetch_price" {class: secondary_service; width: 244; height: 84}
+  stock: "100–150 ms · 查库存\nfetch_stock" {class: secondary_service; width: 244; height: 84}
+}
+parallel: "await asyncio.gather(...) · 在同一个事件循环里同时等待" {
+  class: boundary
+  grid-columns: 2
+  grid-gap: 12
+  overlap: "0–50 ms · 同时查\n商品、价格、库存" {class: primary_service; width: 244; height: 84}
+  saved: "三个结果已收齐，比串行少等约 100 ms\n等待时间取最大值：max(50, 50, 50) = 50 ms" {class: success; width: 500; height: 84}
+}

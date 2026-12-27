@@ -1,22 +1,23 @@
 [project]
 name = "python-learning"
 version = "0.1.0"
-description = "面向 Java 老手的 Python 全栈精通学习项目"
+description = "面向 Java 工程师的 Python 速查教材与 Web、AI Agent 工程实验"
 requires-python = ">=3.11"
-# 基础依赖：只有测试框架。各章节按需在对应目录装额外依赖（fastapi/sqlalchemy/openai 等）。
+# 主线只依赖 Web、数据校验和测试工具，不需要模型 SDK 或向量库。
 dependencies = [
     "pytest>=8.0",
     "pytest-cov>=4.1",
+    "fastapi>=0.110",
+    "httpx>=0.27",
+    "pydantic>=2.6",
+    "uvicorn>=0.29",
 ]
 
 [project.optional-dependencies]
-# 各模块的可选依赖组，学到对应章节时再装。
-# 装法：pip install -e ".[web]"  /  pip install -e ".[ai]"  /  pip install -e ".[dev]"
+# Ch30 的离线示例只需 LCEL，不必下载向量库和模型栈。
+handbook = ["langchain-core>=1.0"]
 web = [
-    "fastapi>=0.110",
     "uvicorn[standard]>=0.29",
-    "httpx>=0.27",
-    "pydantic>=2.6",
     "sqlalchemy>=2.0",
     "alembic>=1.13",
     "python-jose[cryptography]>=3.3",
@@ -48,16 +49,8 @@ dev = [
 # pytest 配置
 # ------------------------------------------------------------------------------
 [tool.pytest.ini_options]
-# 在所有模块目录 + 全局 tests/ 下发现测试
-testpaths = [
-    "tests",
-    "01_python_core",
-    "02_stdlib",
-    "03_web_framework",
-    "04_devops_scripts",
-    "05_ai_framework",
-    "06_leetcode",
-]
+# 默认验收工程参考版。各章留给读者填写的作业按章节路径单独运行。
+testpaths = ["tests", "labs"]
 python_files = ["test_*.py", "*_test.py"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"

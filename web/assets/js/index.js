@@ -1,149 +1,52 @@
-/**
- * 首页:模块卡片 + 总进度。数据来自 data.js 的 window.PY_LEARN。
- */
 (function (root) {
   "use strict";
-
-  document.addEventListener("DOMContentLoaded", function () {
-    var mount = document.getElementById("page-root");
-    var h = root.PYDom && root.PYDom.h;
-    var data = root.PY_LEARN;
-    var state = root.PYLearnState;
-    if (!mount || !h || !data || !state) return;
-
-    var modules = data.index.modules;
-    var generated = new Set(data.generated);
-    var allChapters = [];
-    modules.forEach(function (m) {
-      allChapters = allChapters.concat(m.chapters);
-    });
-    var available = modules.filter(function (m) {
-      return m.available;
-    }).length;
-
-    var statModules = h("div", { class: "stat-value", text: "" });
-    var statDone = h("div", { class: "stat-value", text: "" });
-    var heroProgress = h("div", { class: "hero-progress-wrap" });
-    var hero = h("section", { class: "hero" }, [
-      h("div", { class: "hero-watermark", text: "PY" }),
-      h("p", { class: "hero-kicker", text: "Python 全栈课程" }),
-      h("h1", {}, [
-        document.createTextNode("从 Java 老手到 Python 全栈"),
-        h("span", { class: "hero-accent", text: " · 网页读教程，仓库写作业" }),
-      ]),
-      h("p", {
-        class: "hero-sub",
-        text:
-          allChapters.length +
-          " 章 / " +
-          modules.length +
-          " 大模块。网页只展示教程和闪卡；作业在仓库五件套里写，用 uv pytest 验证。",
-      }),
-      h("div", { class: "hero-stats" }, [
-        h("div", { class: "stat" }, [statModules, h("div", { class: "stat-label", text: "模块" })]),
-        h("div", { class: "stat" }, [statDone, h("div", { class: "stat-label", text: "已学章节" })]),
-        h("div", { class: "stat" }, [
-          h("div", { class: "stat-value", text: "本地 pytest" }),
-          h("div", { class: "stat-label", text: "作业" }),
-        ]),
-      ]),
-      heroProgress,
-    ]);
-
-    var cards = [];
-    modules.forEach(function (m, i) {
-      var pill = h("span", { class: "status-pill", text: "" });
-      var barHost = h("div", {});
-      var foot = h("div", { class: "module-card-foot", text: "" });
-      var inner = [
-        h("div", { class: "module-card-top" }, [
-          h("span", { class: "module-card-index", text: String(i + 1).padStart(2, "0") }),
-          pill,
-        ]),
-        h("h3", { text: m.title }),
-        h("p", { class: "module-card-sub", text: m.subtitle }),
-        barHost,
-        foot,
-      ];
-      var card;
-      if (m.available) {
-        card = h("a", { class: "module-card", href: "modules/" + m.id + ".html" }, inner);
-      } else {
-        card = h("div", { class: "module-card disabled" }, inner);
-      }
-      cards.push({
-        module: m,
-        card: card,
-        pill: pill,
-        barHost: barHost,
-        foot: foot,
-      });
-    });
-
-    var steps = [
-      ["1", "读教程", "每节教程对比 Java 讲透，讲过的才考。"],
-      ["2", "写作业", "在仓库 assignment 文件里填实现，不要在网页里写。"],
-      ["3", "跑测试", "uv run pytest 全绿即掌握，再勾选「已学完」。"],
-    ].map(function (s) {
-      return h("div", { class: "step-card" }, [
-        h("div", { class: "step-no", text: s[0] }),
-        h("h3", { text: s[1] }),
-        h("p", { text: s[2] }),
-      ]);
-    });
-
-    mount.appendChild(
-      h("div", { class: "page-stack" }, [
-        hero,
-        h("section", {}, [h("h2", { class: "section-title", text: "课程地图" }), h("div", { class: "module-grid" }, cards.map(function (c) { return c.card; }))]),
-        h("section", {}, [h("h2", { class: "section-title", text: "怎么学" }), h("div", { class: "steps-grid" }, steps)]),
-      ]),
-    );
-
-    function refresh() {
-      var doneIds = new Set(state.getProgressSnapshot().state.completedChapters);
-      var doneCount = allChapters.filter(function (c) {
-        return doneIds.has(c.id);
-      }).length;
-      statModules.textContent = available + " / " + modules.length;
-      statDone.textContent = doneCount + " / " + allChapters.length;
-      heroProgress.textContent = "";
-      heroProgress.appendChild(root.PYDom.progressBarLabeled(doneCount, allChapters.length, "总进度"));
-      heroProgress.appendChild(
-        h("p", {
-          class: "hero-progress-note",
-          text: "进度存在本机浏览器；学完一章后在章末勾选「已学完」。",
-        }),
-      );
-
-      cards.forEach(function (c) {
-        var total = c.module.chapters.length;
-        var done = c.module.chapters.filter(function (ch) {
-          return doneIds.has(ch.id);
-        }).length;
-        var readyChapters = c.module.chapters.filter(function (ch) {
-          return generated.has(ch.id);
-        }).length;
-        c.barHost.textContent = "";
-        if (!c.module.available) {
-          pill.className = "status-pill wait";
-          pill.textContent = "待生成";
-          c.foot.textContent = total + " 章";
-          return;
-        }
-        if (total > 0 && done === total) {
-          pill.className = "status-pill done";
-          pill.textContent = "已学完";
-        } else {
-          pill.className = "status-pill ready";
-          pill.textContent = "可学习";
-        }
-        if (total > 0) c.barHost.appendChild(root.PYDom.progressBarLabeled(done, total, "已学", "sm"));
-        c.foot.textContent = readyChapters + " 章 · 进入 →";
-      });
+  const { h, lessonLink } = root.PYDom;
+  const modules = root.PY_LEARN.index.modules;
+  const mount = document.getElementById("page-root");
+  const state = root.PYLearnState;
+  const search = h("form", { class: "lookup", role: "search", action: "modules/reference.html" }, [
+    h("input", { type: "search", name: "q", "aria-label": "查函数或用途", placeholder: "输入函数、语法或用途，如 zip、分组、重试" }),
+    h("button", { type: "submit", text: "查手册" }),
+  ]);
+  const examples = h("div", { class: "suggestions" }, [h("span", { text: "常查" })]);
+  for (const term of ["dict.get", "groupby", "依赖注入", "超时", "工具调用"]) {
+    examples.append(h("a", { text: term, href: "modules/reference.html?q=" + encodeURIComponent(term) }));
+  }
+  const jump = h("nav", { class: "jump", "aria-label": "跳到模块" });
+  const resume = h("a");
+  const entries = [];
+  mount.append(h("header", { class: "overview" }, [
+    h("h1", { text: "Python 从语法到 Agent" }),
+    h("p", { text: "按用途查写法，读例题看取舍。每章都有精简版和原讲义，工程实战单独练。" }),
+    search, examples,
+  ]));
+  mount.append(jump);
+  for (const [i, m] of modules.entries()) {
+    jump.append(h("a", { href: "#" + m.id, text: ["语言核心", "标准库", "Web", "运维", "AI 与 Agent"][i] }));
+    const title = h("a", { class: "route-title", href: "modules/" + m.id + ".html", text: m.title });
+    const list = h("div", { class: "chapter-list" });
+    for (const ch of m.chapters) {
+      const meta = h("span", { class: "chapter-meta" });
+      const row = h("div", { class: "chapter-row" }, [lessonLink(ch, meta)]);
+      entries.push({ row, ch, meta });
+      list.append(row);
     }
-
-    state.subscribeProgress(refresh);
-    refresh();
-  });
-})(typeof globalThis !== "undefined" ? globalThis : this);
+    mount.append(h("section", { class: "route", id: m.id }, [
+      h("div", {}, [h("h2", {}, [title]), h("p", { text: m.subtitle })]), list,
+    ]));
+  }
+  jump.append(resume);
+  function refresh() {
+    let next;
+    for (const { ch, row, meta } of entries) {
+      const read = state.isComplete(ch.id);
+      row.classList.toggle("learned", read);
+      meta.textContent = read ? "已读" : "";
+      if (!read && !next) next = ch;
+    }
+    resume.href = next ? "chapters/" + next.id + ".html" : "modules/labs.html";
+    resume.textContent = next ? "接着读 Ch" + next.num : "进入实战 Lab";
+  }
+  state.subscribeProgress(refresh);
+  refresh();
+})(globalThis);

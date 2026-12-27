@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="only light">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>订单助手导读 03 · 重试两次，只创建一张工单 — Python 工程手册</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script>try {
+    const z = Number(localStorage.getItem("py-learn:ui-zoom:v1"));
+    if (z >= .75 && z <= 1.75) document.documentElement.style.zoom = String(z);
+  } catch (e) {}</script>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="../index.html">Python 工程手册</a>
+    <div data-header-progress></div>
+    <nav class="topnav" aria-label="主导航">
+      <a class="nav-link" href="../index.html">教材</a>
+      <a class="nav-link" href="../modules/reference.html">函数速查</a>
+      <a class="nav-link" aria-current="page" href="../modules/labs.html">实战 Lab</a>
+    </nav>
+    <div class="zoom-control" role="group" aria-label="界面缩放">
+      <button type="button" data-zoom="out" aria-label="缩小界面">−</button>
+      <button type="button" data-zoom="reset" data-zoom-label aria-label="重置缩放">100%</button>
+      <button type="button" data-zoom="in" aria-label="放大界面">+</button>
+    </div>
+  </div></header>
+  <main class="wrap" id="page-root" data-module-id="labs"></main>
+  <footer class="site-footer">进度保存在本机浏览器。<a href="https://docs.python.org/zh-cn/3/" target="_blank" rel="noreferrer">Python 官方文档</a></footer>
+  <script>window.SITE_ROOT = "../";</script>
+  <script type="application/json" id="chapter-data">{"id":"guide03","num":"03","title":"重试两次，只创建一张工单","tutorialMd":"第一次提交已经写入 SQLite，客户端却没收到响应。它再发一遍，服务如何知道是重试，还是客户真的又问了一次？\n\n\u003cfigure class=\"study-figure\">\u003cimg src=\"../assets/diagrams/guide03.svg\" width=\"1030\" height=\"298\" alt=\"\">\u003cfigcaption>先按用户和幂等键尝试插入。键冲突后再比内容，绝不覆盖旧工单。\u003c/figcaption>\u003c/figure>\n\n## 先决定什么算同一次请求\n\n`Idempotency-Key` 由调用方为一次业务操作生成，重试时复用。不能只拿问题文本去重：客户隔天再问“到哪了”是另一件事。也不能只用键：两个人可能用了同一个值。\n\n`labs/api.py` 中 `create_ticket` 把 `(owner, request_key)` 交给数据库唯一约束。先写，不先查：两个并发请求都可能在查询时看到空结果。\n\n```sql\nINSERT INTO tickets (owner, request_key, order_id, question)\nVALUES (?, ?, ?, ?)\nON CONFLICT (owner, request_key) DO NOTHING\n```\n\n如果 `cursor.rowcount` 为 0，再读已有行，比对规范化后的订单号和问题。冲突不覆盖，成功重试返回原 ID。参数通过 `?` 绑定，不能把客户问题直接插入 SQL。\n\n## 读懂事务里的两个 with\n\n```python\nfrom contextlib import closing\nimport sqlite3\n\nwith closing(sqlite3.connect(\":memory:\")) as db, db:\n    print(db.execute(\"SELECT ?\", (42,)).fetchone())  # (42,)\n```\n\n`with db` 在有事务时负责提交或回滚，但不关闭连接；外层 `closing` 才负责关闭。类比 Java 的事务边界和 try-with-resources，它们是两件事。模型调用不应占用写事务。\n\n> **Python 思路**：`(42,)` 才是单元素元组，`(42)` 仍是整数。上面的逗号决定参数绑定接到的是一组值还是一个值。\n\n## 让两个请求同时到达\n\n```bash\nuv run pytest labs/test_api.py -k 'retry or persistence'\n```\n\n打开 `test_concurrent_retry`：两个线程各发一次，断言排序后的状态码是 `[200, 201]`，响应体完全相同。`test_retry` 还把同键下的订单号和问题分别改掉，必须得到 409。`test_persistence` 重启应用后再次读取，证明去重不只靠内存。\n\n**动手改**：让 AI 把并发测试扩到 4 个线程。先写下验收结果：1 次 201、3 次 200、1 个 ID。不要接受锁住整个 Python 进程的方案，多进程部署时它不能提供同一约束。","toc":[{"id":"sec-1","heading":"先决定什么算同一次请求"},{"id":"sec-2","heading":"读懂事务里的两个 with"},{"id":"sec-3","heading":"让两个请求同时到达"}],"reviewMd":"谁先拿到 201 不重要，最终只能有一张工单。这只保证了本次数据库写入的幂等性。如果建单后还要发通知，不能推断通知也只会发一次；需要单独设计事件投递和消费去重。","moduleId":"labs","moduleTitle":"订单助手导读","track":"walkthrough","full":false,"examples":[]}</script>
+  <script type="application/json" id="chapter-nav">{"prev":{"id":"guide02","title":"让 FastAPI 拒绝坏请求","num":"02"},"next":{"id":"guide04","title":"把工单权限和订单权限分开","num":"04"}}</script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/dom.js"></script>
+  <script src="../assets/js/learner-state.js"></script>
+  <script src="../assets/js/app-common.js"></script>
+  <script src="../assets/js/vendor/marked.umd.js"></script>
+  <script src="../assets/js/vendor/hljs.common.min.js"></script>
+  <script src="../assets/js/markdown.js"></script>
+  <script src="../assets/js/snippets.js"></script>
+  <script src="../assets/js/chapter.js"></script>
+</body>
+</html>

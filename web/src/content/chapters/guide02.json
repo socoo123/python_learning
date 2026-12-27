@@ -1,0 +1,21 @@
+{
+  "id": "guide02",
+  "num": "02",
+  "title": "让 FastAPI 拒绝坏请求",
+  "tutorialMd": "如果 AI 在处理函数里写了 `question: str`，空白问题就不会入库吗？先把数据送过真正的 HTTP 边界。\n\n![X-User 负责身份，TicketIn 校验业务字段。只有两者均通过，路由才会创建工单。](../web/assets/diagrams/guide02.svg)\n\n## 开一个本地服务\n\n终端一执行下面的命令，保持运行。浏览器可打开 [接口文档](http://127.0.0.1:8000/docs) 查看请求模型。只在本机做实验，`X-User` 是模拟身份，不是登录凭证。\n\n```bash\nuv run uvicorn labs.api:app --host 127.0.0.1 --port 8000\n```\n\n另开一个终端，在仓库根目录运行：\n\n```bash\nuv run python -m labs.demo --http --key web-01\n```\n\n`labs.api:app` 指 `labs/api.py` 里的 `app` 对象。这里是实际网络请求，数据写到 `labs/tickets.sqlite3`。新键第一次建单是 201；完整重跑时，同一数据会直接返回 200。\n\n## 看清校验发生在哪里\n\n`labs/api.py` 中的 `TicketIn` 类似带 Bean Validation 的请求 DTO。普通 Python 函数不会自动执行类型注解，FastAPI 才会调用 Pydantic 解析请求体。下面用同一个模型单独试一次。\n\n```python\nfrom labs.api import TicketIn\n\nbody = {\"order_id\": \" A100 \", \"question\": \" 查物流 \"}\nticket = TicketIn.model_validate(body)\nprint(ticket.model_dump())  # 两个值都已去掉首尾空格\n```\n\n`str_strip_whitespace=True` 先去空格，`min_length=1` 再拒绝空串。`extra=\"forbid\"` 禁止夹带 `owner`。路由的 `Depends(current_user)` 单独解析身份；请求体不能替换它。\n\n> **Python 思路**：`dict` 适合传输，`BaseModel` 适合不可信输入。内部函数接收已校验的值，不要在每一层重复解析同一份 JSON。\n\n## 故意发错一次\n\n```bash\ncurl -i http://127.0.0.1:8000/tickets \\\n  -H 'X-User: alice' -H 'Idempotency-Key: bad-01' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"order_id\":\"A100\",\"question\":\"   \"}'\n```\n\n预期 422，响应 `detail` 指向 `body.question`。把问题改成“查物流”，再去掉 `X-User`，预期 401。试完可用 Ctrl+C 停止服务。后续课的 pytest 不依赖这个进程。\n\n```bash\nuv run pytest labs/test_api.py -k 'payload_validation or auth or idempotency_key'\n```\n\n**给 AI 的任务**：让它先补一个“恰好 500 个字允许，501 个字拒绝”的成对测试。审查它有没有用截断来掩盖校验失败。",
+  "toc": [
+    {
+      "id": "sec-1",
+      "heading": "开一个本地服务"
+    },
+    {
+      "id": "sec-2",
+      "heading": "看清校验发生在哪里"
+    },
+    {
+      "id": "sec-3",
+      "heading": "故意发错一次"
+    }
+  ],
+  "reviewMd": "`question: str` 只说明类型，不表达非空。即便做了 JSON 类型检查，三个空格仍是合法字符串。约束写在输入模型上，接口文档、路由和本地验证就共用同一个定义。"
+}

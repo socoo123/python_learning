@@ -1,0 +1,15 @@
+# PUT 先校验参数，再查商品：参数错误返回 422，商品不存在返回 404，替换成功后按 Public 模型返回 200。
+...@styles/handbook
+vars: {d2-config: {layout-engine: dagre}}
+direction: down
+
+request: "PUT /products/{pid}\n校验 pid: int 和请求体 p: Offer" {class: primary_service; width: 346; height: 78}
+lookup: "lookup(pid)\n检查 products 中是否有该商品" {class: primary_service; width: 346; height: 78}
+invalid: "422 · 不执行端点\n例如 price 为 0" {class: failure; width: 238; height: 78}
+missing: "404 · 商品不存在\n不写入 products" {class: failure; width: 238; height: 78}
+response: "200 · 按 Public 模型输出\n未传 stock 则置 0，不返回 cost" {class: success; width: 346; height: 78}
+
+request -> lookup: 通过，执行 replace {class: primary_edge}
+request -> invalid: 校验失败 {class: fallback_edge}
+lookup -> response: 找到，保留 ID 并全量替换 {class: primary_edge}
+lookup -> missing: 未找到 {class: fallback_edge}

@@ -1,0 +1,25 @@
+# 评论只写了「屏幕清晰」，即使 JSON 和字段都合法，核对原文时也要拒收「续航长」。
+...@styles/handbook
+
+grid-columns: 1
+grid-gap: 18
+structure: "1　生成结果，检查结构" {
+  direction: right
+  class: boundary
+  request: "指令 + 示例\n填入「屏幕清晰」" {class: secondary_service; width: 208}
+  decode: "调用或回放\ndecode 解析 JSON" {class: secondary_service; width: 201}
+  validate: "Review.model_validate\n校验字段和取值" {class: primary_service; width: 237}
+  request -> decode: {class: primary_edge}
+  decode -> validate: {class: primary_edge}
+}
+evidence: "2　逐条核对优缺点的出处" {
+  direction: right
+  class: boundary
+  quotes: "pros 和 cons\n逐条取出 quote" {class: secondary_service}
+  verify: "非空且在原文中？\nquote in text" {class: primary_service; width: 217}
+  accept: "「屏幕清晰」\n接收：正面 5" {class: success}
+  reject: "「续航长」\n拒收：无依据" {class: failure}
+  quotes -> verify: {class: primary_edge}
+  verify -> accept: 是 {class: primary_edge}
+  verify -> reject: 否 {class: fallback_edge}
+}

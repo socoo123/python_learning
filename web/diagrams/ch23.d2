@@ -1,0 +1,16 @@
+# 顶层 3 个文件中，a.log 恰好达到 4 B，b.log 因重名留在原处，归档目录连同旧档共 7 B。
+...@styles/handbook
+
+vars: {d2-config: {layout-engine: dagre}}
+direction: right
+source: "顶层 3 个文件\na.log 4 B · b.log 5 B\nreadme 1 B" {class: secondary_service; width: 188}
+conflict: "目标\n重名？" {class: decision; width: 136; height: 118}
+move: "移动 a.log\nmoved += 1" {class: primary_service; width: 151}
+skip: "保留旧 b.log 3 B\n跳过并记录冲突" {class: warning; width: 160}
+report: "重扫源目录\n剩 b.log、readme\n归档 4 + 3 = 7 B" {class: success; width: 171}
+
+source -> conflict: ≥ 4 B {class: primary_edge}
+conflict -> move: 否 {class: primary_edge}
+conflict -> skip: 是 {class: fallback_edge}
+move -> report: {class: primary_edge}
+skip -> report: {class: secondary_edge}

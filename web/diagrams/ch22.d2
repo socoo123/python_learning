@@ -1,0 +1,20 @@
+# Uvicorn 通过 ASGI 调用 FastAPI；每个进程各有一个连接池，单个 Pod 的两个池合计最多用 16 条连接。
+...@styles/handbook
+direction: right
+
+request: 请求 {class: secondary_service; width: 74}
+pod: 就绪 Pod · 每次请求交给一个进程 {
+  class: boundary
+  first: "Uvicorn 进程 1\nFastAPI 路由" {class: primary_service; width: 162}
+  first_pool: "独立连接池\n上限 6 + 2 条" {class: primary_service; width: 142}
+  second: "Uvicorn 进程 2\nFastAPI 路由" {class: secondary_service; width: 162}
+  second_pool: "独立连接池\n上限 6 + 2 条" {class: secondary_service; width: 142}
+  first -> first_pool: 借连接 {class: primary_edge}
+  second -> second_pool: 借连接 {class: secondary_edge}
+}
+db: "共享数据库\n预算 56 条" {class: datastore; width: 128}
+
+request -> pod.first: {class: primary_edge}
+request -> pod.second: {class: secondary_edge}
+pod.first_pool -> db: {class: primary_edge}
+pod.second_pool -> db: {class: secondary_edge}

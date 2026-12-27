@@ -26,6 +26,7 @@
     var track = h("div", {
       class: "progress-track " + (size || "md"),
       role: "progressbar",
+      "aria-label": "阅读进度",
       "aria-valuemin": "0",
       "aria-valuemax": String(max),
       "aria-valuenow": String(value),
@@ -49,5 +50,13 @@
     return wrap;
   }
 
-  root.PYDom = { h: h, progressBar: progressBar, progressBarLabeled: progressBarLabeled };
+  function lessonLink(ch, meta) {
+    return h("a", { class: "chapter-link", href: root.SITE_ROOT + "chapters/" + ch.id + ".html" }, [
+      h("span", { class: "chapter-num", text: "Ch" + ch.num }),
+      h("span", { text: ch.title }),
+      meta,
+    ]);
+  }
+
+  root.PYDom = { h: h, progressBar: progressBar, progressBarLabeled: progressBarLabeled, lessonLink: lessonLink };
 })(typeof globalThis !== "undefined" ? globalThis : this);

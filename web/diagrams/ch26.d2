@@ -1,0 +1,15 @@
+# 每 5 分钟触发一次检查，但按自然分钟统计 5xx；阈值为 2 时，10:00 的 2 次是警告，10:01 的 4 次是严重告警。
+...@styles/handbook
+
+direction: right
+
+check: "每 5 分钟触发\n逐行解析日志" {class: secondary_service; width: 146; height: 76}
+counts: "按分钟统计 5xx\n10:01 × 4 · 10:00 × 2" {class: primary_service; width: 200; height: 84}
+alerts: "告警字典列表\n10:00  warning\n10:01  critical" {class: primary_service; width: 158; height: 104}
+report: "文本报告\nreport(alerts)" {class: secondary_service; width: 134; height: 72}
+push: "结构化推送\nJSON" {class: secondary_service; width: 134; height: 72}
+
+check -> counts: {class: primary_edge}
+counts -> alerts: "n ≥ 2\n时间升序" {class: primary_edge}
+alerts -> report: {class: primary_edge}
+alerts -> push: {class: secondary_edge}

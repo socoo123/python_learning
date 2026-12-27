@@ -1,0 +1,15 @@
+# 参数错误、坏 JSON 和成功输出发生在不同阶段，分别返回退出码 2、1 和 0。
+...@styles/handbook
+
+direction: right
+
+arg: "Typer 参数校验" {class: secondary_service}
+parse: "json.load(source)" {class: primary_service}
+out: "stdout 输出统计\n退出码 0" {class: success}
+usage: "参数错误\n退出码 2" {class: failure}
+bad: "stderr 报告坏 JSON\n退出码 1" {class: failure}
+
+arg -> parse: "-n 1" {class: primary_edge}
+arg -> usage: "-n 0" {class: fallback_edge}
+parse -> out: "合法日志" {class: primary_edge}
+parse -> bad: "语法错误" {class: fallback_edge}

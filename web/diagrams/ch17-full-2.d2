@@ -1,0 +1,30 @@
+# 端点抛出的三类业务异常在内层转成带耗时头的 JSON；未处理异常由外层生成 500，堆栈只写入服务端日志。
+...@styles/handbook
+
+direction: down
+
+raised: "端点 raise，按异常类型分发" {class: primary_service; width: 350; height: 54}
+missing: "查询商品 999\nNotFoundError\nhandle_not_found" {class: secondary_service; width: 185; height: 95}
+denied: "bob 删除商品 1\nPermissionDeniedError\nhandle_permission_denied" {class: secondary_service; width: 251; height: 95}
+conflict: "重复创建商品 1\nConflictError\nhandle_conflict" {class: secondary_service; width: 171; height: 95}
+unexpected: "GET /boom\n未处理的 RuntimeError\nhandle_unexpected" {class: warning; width: 262; height: 95}
+
+not_found: "404 · NotFound\n商品 999 不存在" {class: secondary_service; width: 185; height: 68}
+forbidden: "403 · PermissionDenied\n用户 bob 无权删除商品 1" {class: secondary_service; width: 251; height: 68}
+duplicate: "409 · Conflict\n商品 1 已存在" {class: secondary_service; width: 171; height: 68}
+fault: "500 · InternalServerError\n服务内部错误，请稍后重试" {class: failure; width: 290; height: 82}
+logged: "log_requests 为 JSON 响应加耗时头" {class: primary_service; width: 372; height: 60}
+outer: "外层返回，无耗时头\n堆栈只进服务端日志" {class: warning; width: 262; height: 60}
+
+raised -> missing: {class: primary_edge}
+raised -> denied: {class: secondary_edge}
+raised -> conflict: {class: secondary_edge}
+raised -> unexpected: {class: fallback_edge}
+missing -> not_found: {class: primary_edge}
+denied -> forbidden: {class: secondary_edge}
+conflict -> duplicate: {class: secondary_edge}
+unexpected -> fault: {class: fallback_edge}
+not_found -> logged: {class: primary_edge}
+forbidden -> logged: {class: secondary_edge}
+duplicate -> logged: {class: secondary_edge}
+fault -> outer: {class: fallback_edge}

@@ -1,0 +1,15 @@
+# json.loads 只负责解析。库存为 0 和库存为 null 都能通过解析，但进入不同的清单。
+...@styles/handbook
+
+direction: right
+
+raw: "仓库 JSON\n0、null、5、缺键" {class: secondary_service}
+split: "按库存分流\nsplit_stock" {class: primary_service}
+empty: "缺货 · a" {class: secondary_service}
+unknown: "未上报 · b、d" {class: secondary_service}
+available: "有货 · c 跳过" {class: secondary_service}
+
+raw -> split: "json.loads" {class: primary_edge}
+split -> empty: "stock == 0" {class: primary_edge}
+split -> unknown: "stock is None" {class: primary_edge}
+split -> available: "stock > 0" {class: secondary_edge}

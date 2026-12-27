@@ -1,0 +1,21 @@
+# HS256 用 SECRET_KEY 对点号连接的前两段签名；任何人都能解码 payload，签名只防篡改，不保密。
+...@styles/handbook
+
+direction: down
+
+signing: "签发 header.payload.signature   ·   三段都用 Base64URL 编码" {
+  class: boundary
+  payload: "payload\nsub: alice · role: admin" {class: primary_service; width: 246; height: 68}
+  header: "header\nalg: HS256 · typ: JWT" {class: secondary_service; width: 212; height: 68}
+  secret: "服务端密钥\nSECRET_KEY" {class: secondary_service; width: 164; height: 68}
+
+  signature: "第三段 signature\nHMAC-SHA256(header.payload)" {class: primary_service; width: 356; height: 74}
+  readable: "任何人都能解码\n不要放密码" {class: warning; width: 182; height: 74}
+  rejected: "401 验签失败\n签名与内容不符" {class: failure; width: 182; height: 74}
+
+  payload -> signature: 第二段 {class: primary_edge}
+  header -> signature: 第一段 {class: primary_edge}
+  secret -> signature: 密钥 {class: secondary_edge}
+  payload -> readable: 无需密钥 {class: secondary_edge}
+  payload -> rejected: "篡改 role\n沿用原签名" {class: fallback_edge}
+}

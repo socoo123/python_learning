@@ -1,0 +1,21 @@
+{
+  "id": "guide05",
+  "num": "05",
+  "title": "让模型选动作，让程序查订单",
+  "tutorialMd": "查订单号本身不需要大模型。真正不稳定的是“仓库寄出了吗？”这种自然语言。先让规则完成同一项决策，再衡量接入模型能否改善它。\n\n![决策器只能建议动作。查单后带着观察值重新决策，有证据才可以回答。](../web/assets/diagrams/guide05.svg)\n\n## 只给决策器一张小菜单\n\n`labs/agent.py` 中的 `Action` 只允许 `lookup_order`、`answer`、`handoff`。它没有 `user`、`order_id`、`answer_text` 字段，也没有退款工具。强制拒绝额外字段，比在 Prompt 中请求模型“不要越权”更可靠。\n\n```python\nfrom labs.agent import Action, offline_decide\n\nfor observation in (None, \"已发货\"):\n    raw = offline_decide(\"查物流\", observation)\n    print(Action.model_validate_json(raw).action)\n```\n\n输出先是 `lookup_order`，再是 `answer`。中间变化的是**工具观察值**，不是又问了一次客户。`suggest` 用服务端传入的身份和订单号查数据，最后从查到的状态拼出客户可见的文字。\n\n## 让模型故意多填一个字段\n\n```python\nfrom labs.agent import suggest\n\ndef forged(question, status):\n    return '{\"action\":\"lookup_order\",\"user\":\"bob\"}'\n\nprint(suggest(\"alice\", \"A100\", \"查物流\", decide=forged).steps)\n```\n\n预期只有 `['handoff']`。把 JSON 换成 `{\"action\":\"answer\"}`，结果也应相同。第一次是结构不合规，第二次结构合法，但还没有查过订单。**Schema 校验和业务授权是两层检查。**\n\n> **Python 思路**：只有一个操作的策略，不急着建接口、实现类和工厂。`Callable[[str, str | None], str]` 描述签名，直接把函数作为 `decide=` 参数传入。类型注解便于审查，外部 JSON 仍要在运行时校验。\n\n## 让 AI 提一个最小改动\n\n```bash\nuv run python -m labs.demo --question '仓库寄出了吗？'\nuv run pytest labs/test_agent.py -k 'untrusted or cannot_write or shipping'\n```\n\n当前规则不认识“寄出了吗”，会转人工。让 AI 给这句补一个规则和一条正例，再补“包裹寄出后能退款吗”的反例。限制只改意图判断，不能改工具授权、生成不存在的物流轨迹或把退款解释为查单。",
+  "toc": [
+    {
+      "id": "sec-1",
+      "heading": "只给决策器一张小菜单"
+    },
+    {
+      "id": "sec-2",
+      "heading": "让模型故意多填一个字段"
+    },
+    {
+      "id": "sec-3",
+      "heading": "让 AI 提一个最小改动"
+    }
+  ],
+  "reviewMd": "有明确按钮或结构化意图时，直接走确定性流程就够了。自然表达很多、规则维护困难时，才值得比较模型策略。订单工具只知道发货状态，无法证明包裹的当前位置；若业务要求精确轨迹，应接新的可信数据源或转人工。"
+}

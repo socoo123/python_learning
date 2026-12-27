@@ -1,0 +1,20 @@
+# 第 1 轮查到的 KB-001 通过 observations 传给第 2 轮查库存，第 3 轮模型才返回答案。
+...@styles/handbook
+
+direction: down
+vars: {d2-config: {layout-engine: dagre}}
+
+decider: "Decider（LLM）\n读取 query 和历史观察" {class: primary_service; height: 70}
+reply: "返回答案，结束\n机械键盘库存 12 件" {class: success; height: 66}
+stock: "check_stock\n查 KB-001 库存" {class: secondary_service; height: 66}
+lookup: "lookup_product\n查「机械键盘」" {class: secondary_service; height: 66}
+memory: "追加到 observations" {class: datastore; height: 92}
+stop: "轮数用尽，未能得出答案" {class: failure; height: 58}
+
+decider -> reply: 第 3 轮 · answer {class: primary_edge}
+decider -> stock: 第 2 轮 · tool {class: primary_edge}
+decider -> lookup: 第 1 轮 · tool {class: primary_edge}
+stock -> memory: 当前库存 12 件 {class: primary_edge}
+lookup -> memory: SKU 为 KB-001 {class: primary_edge}
+memory -> decider: "未到上限\n再决策" {class: primary_edge}
+memory -> stop: 达到 max_iters {class: fallback_edge}

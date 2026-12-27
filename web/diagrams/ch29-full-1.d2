@@ -1,0 +1,32 @@
+# analyze_review 先组装提示词，再用 fake_llm 回放响应，最后提取 JSON 并校验为 ReviewAnalysis 实例。
+...@styles/handbook
+
+grid-columns: 1
+grid-gap: 16
+assemble: "1　组装提示词" {
+  direction: right
+  class: boundary
+  template: "fill_template\n填模板（通用工具）" {class: secondary_service; width: 220; height: 68}
+  examples: "build_few_shot_prompt\n拼接示例和待答评论" {class: secondary_service; width: 245; height: 68}
+  prompt: "build_analysis_prompt\n在示例前加上指令" {class: primary_service; width: 245; height: 68}
+  template -> examples: {class: secondary_edge}
+  examples -> prompt: {class: primary_edge}
+}
+call: "2　模拟调用，回放录制响应" {
+  direction: right
+  class: boundary
+  request: "prompt\n「屏幕效果惊艳…」" {class: secondary_service; width: 220; height: 68}
+  replay: "fake_llm\n按评论匹配录制响应" {class: primary_service; width: 245; height: 68}
+  raw: "raw\n带围栏的 JSON 文本" {class: secondary_service; width: 245; height: 68}
+  request -> replay: {class: primary_edge}
+  replay -> raw: {class: primary_edge}
+}
+parse: "3　解析与校验：analyze_review 返回 ReviewAnalysis" {
+  direction: right
+  class: boundary
+  extract: "parse_json_lenient\n从 raw 中提取字典" {class: secondary_service; width: 220; height: 68}
+  validate: "parse_structured\n用 Pydantic 校验字段" {class: primary_service; width: 245; height: 68}
+  result: "ReviewAnalysis\n正面，5 分" {class: success; width: 245; height: 68}
+  extract -> validate: {class: primary_edge}
+  validate -> result: {class: primary_edge}
+}

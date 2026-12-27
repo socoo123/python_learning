@@ -1,0 +1,15 @@
+# 请求 A 在 await 处挂起的约 50 ms 内，事件循环可以先处理请求 B 的健康检查并返回 200。
+...@styles/handbook
+
+shape: sequence_diagram
+request_a: "请求 A\n商品详情" {class: secondary_service; height: 68}
+request_b: "请求 B\n健康检查" {class: secondary_service; height: 68}
+event_loop: "事件循环" {class: primary_service; height: 68}
+downstream: "三个下游\n商品、价格、库存" {class: secondary_service; height: 68}
+
+request_a -> event_loop: "GET /products/3/aggregate" {class: primary_edge}
+event_loop -> downstream: "await asyncio.gather(...)，A 挂起" {class: primary_edge}
+request_b -> event_loop: "GET 健康检查" {class: primary_edge}
+event_loop -> request_b: "200 · 立即返回" {class: async_edge}
+downstream -> event_loop: "约 50 ms 后三项就绪" {class: async_edge}
+event_loop -> request_a: "200 · 返回商品详情" {class: async_edge}

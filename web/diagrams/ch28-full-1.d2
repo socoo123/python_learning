@@ -1,0 +1,33 @@
+# 一次 call_llm 把用户文本封装成消息，连同规则和生成上限发给模型，再从响应的内容块中提取纯文本。
+...@styles/handbook
+direction: right
+
+build: 1 · 封装用户文本 {
+  class: boundary
+  grid-columns: 1
+  grid-gap: 14
+  user_text: "user · 给机械键盘写一句\n20 字内的带货文案" {class: secondary_service; width: 258; height: 72}
+  function: "build_user_message(user)" {class: primary_service; width: 258; height: 60}
+  message: "消息字典 msg\nrole = 'user'，content = user" {class: secondary_service; width: 258; height: 72}
+}
+
+call: 2 · 调用模型 {
+  class: boundary
+  grid-columns: 1
+  grid-gap: 14
+  options: "messages = [msg]，system\nmodel、max_tokens=100" {class: secondary_service; width: 250; height: 72}
+  function: "client.messages.create(…)" {class: primary_service; width: 250; height: 60}
+  response: "响应对象 response\ncontent 是内容块列表" {class: secondary_service; width: 250; height: 72}
+}
+
+extract: 3 · 提取纯文本 {
+  class: boundary
+  grid-columns: 1
+  grid-gap: 14
+  blocks: "遍历 response.content\n按顺序拼接各块的 text" {class: secondary_service; width: 236; height: 72}
+  function: "extract_text(response)" {class: primary_service; width: 236; height: 60}
+  description: "desc · 指尖机械狂想，\n敲击即享受！" {class: success; width: 236; height: 72}
+}
+
+build -> call: {class: primary_edge}
+call -> extract: {class: primary_edge}

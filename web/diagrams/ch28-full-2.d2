@@ -1,0 +1,25 @@
+# build_messages 新建列表，在两条历史后加上本轮要求；第二轮发送三条消息，原 history 仍是两条。
+...@styles/handbook
+direction: right
+
+history: 第 1 轮结束 · history {
+  class: boundary
+  grid-columns: 1
+  grid-gap: 12
+  first_user: "1 · user\n给机械键盘写文案" {class: secondary_service; width: 246; height: 70}
+  first_draft: "2 · assistant\n指尖机械狂想，敲击即享受！" {class: secondary_service; width: 246; height: 70}
+}
+copy: "build_messages\n新建列表，追加 1 条" {class: primary_service; width: 260; height: 80}
+messages: 第 2 轮发送 · msgs {
+  class: boundary
+  grid-columns: 1
+  grid-gap: 12
+  prior_user: "1 · user\n给机械键盘写文案" {class: secondary_service; width: 246; height: 70}
+  prior_draft: "2 · assistant\n指尖机械狂想，敲击即享受！" {class: secondary_service; width: 246; height: 70}
+  rewrite: "3 · user\n再活泼一点，加个 emoji" {class: primary_service; width: 246; height: 70}
+}
+kept: "不改原列表\nhistory 仍是 2 条" {class: success; height: 70}
+
+history -> copy: {class: primary_edge}
+copy -> messages: {class: primary_edge}
+copy -> kept: {class: secondary_edge}

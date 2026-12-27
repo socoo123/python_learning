@@ -1,0 +1,15 @@
+# 源 Logger 放行两条订单日志后，DEBUG 只写文件，WARNING 同时写文件和控制台。
+...@styles/handbook
+vars: {d2-config: {layout-engine: dagre}}
+direction: right
+
+source: "源 Logger 门槛 DEBUG (10)\nDEBUG、WARNING 各一条" {class: primary_service; width: 287}
+console: "StreamHandler\n门槛 INFO (20)" {class: secondary_service; width: 172}
+file: "FileHandler\n门槛 DEBUG (10)" {class: secondary_service; width: 172}
+screen: "控制台显示 1 条\nWARNING" {class: success; width: 190}
+log_file: "文件追加 2 条\nDEBUG、WARNING" {class: datastore; width: 190}
+
+source -> console: 送 2 条 {class: primary_edge}
+source -> file: 送 2 条 {class: primary_edge}
+console -> screen: 格式化 {class: primary_edge}
+file -> log_file: 格式化 {class: primary_edge}

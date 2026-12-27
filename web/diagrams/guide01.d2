@@ -1,0 +1,13 @@
+# 由已认证的 Alice 查询订单。相同的工具可以返回本人的发货状态，但不能返回 Bob 的记录。
+...@styles/handbook
+
+direction: right
+
+ticket: "FastAPI 建单\nAlice 问物流" {class: secondary_service}
+tool: "lookup_order\n按用户和订单查找" {class: primary_service}
+ok: "A100 已发货" {class: success}
+no: "B200 查不到\n转人工" {class: warning}
+
+ticket -> tool: "Agent 查单" {class: primary_edge}
+tool -> ok: "本人订单" {class: primary_edge}
+tool -> no: "无可见记录" {class: fallback_edge}

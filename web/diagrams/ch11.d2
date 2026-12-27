@@ -1,0 +1,20 @@
+# 统一到北京时间再按日筛选。B 在 UTC 仍是 20 日，C 在北京已经到了 22 日。
+...@styles/handbook
+
+direction: right
+
+utc: "B · 20 日 17:00 UTC" {class: secondary_service}
+local: "A · 21 日 00:30 +08" {class: secondary_service}
+offset: "C · 21 日 18:00 +02" {class: secondary_service}
+b: "21 日 01:00" {class: secondary_service}
+a: "21 日 00:30" {class: secondary_service}
+c: "22 日 00:00" {class: secondary_service}
+file: "21 日 CSV\nA 在前，B 在后" {class: primary_service}
+skip: "次日入账" {class: warning}
+
+local -> a: "已是北京时间" {class: primary_edge}
+utc -> b: "加 8 小时" {class: primary_edge}
+offset -> c: "加 6 小时" {class: secondary_edge}
+a -> file: "第 1 行" {class: primary_edge}
+b -> file: "第 2 行" {class: primary_edge}
+c -> skip: "排除" {class: fallback_edge}

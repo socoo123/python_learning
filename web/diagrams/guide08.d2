@@ -1,0 +1,14 @@
+# 用同一批请求回放。一步预算把两条正常查单误转人工，应阻止这次发布。
+...@styles/handbook
+
+direction: right
+
+data: "6 条固定样本" {class: secondary_service}
+base: "原预算 3 步\n6 / 6 通过" {class: secondary_service}
+next: "新预算 1 步\n4 / 6 通过" {class: secondary_service}
+block: "2 条正常查单退化\n不放量" {class: failure}
+
+data -> base: "基线" {class: secondary_edge}
+data -> next: "候选" {class: primary_edge}
+base -> block: "逐例比对" {class: secondary_edge}
+next -> block: "误转人工" {class: fallback_edge}

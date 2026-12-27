@@ -1,0 +1,16 @@
+# 业务 404 和成功响应都带耗时头；维护 503 没开始计时，程序故障 500 则跳过了计时层的回程。
+...@styles/handbook
+
+vars: {d2-config: {layout-engine: dagre}}
+direction: right
+
+guard: "维护中且非\n/health？" {class: decision; width: 198; height: 125}
+maintenance: "直接返回 503\n跳过计时和路由" {class: warning; width: 215}
+timed: "计时并调用 call_next\n进入 CORS 和路由" {class: primary_service; width: 215}
+logged: "200 或业务 404\n记日志、加耗时头" {class: primary_service; width: 212}
+failed: "外层兜底生成 500\n不加耗时头" {class: failure; width: 212}
+
+guard -> maintenance: 是 {class: fallback_edge}
+guard -> timed: 否 {class: primary_edge}
+timed -> logged: 响应 {class: primary_edge}
+timed -> failed: 异常 {class: fallback_edge}

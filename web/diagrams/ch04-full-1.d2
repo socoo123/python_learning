@@ -1,0 +1,25 @@
+# 定义时 timer 把 query_stock 换成 wrapper，调用时 wrapper 在原函数前后计时，仍返回库存 120。
+...@styles/handbook
+
+grid-columns: 1
+grid-gap: 18
+
+definition: 定义时 · 只包装一次，等价于 f = deco(f) {
+  class: boundary
+  direction: right
+  original: "timer(query_stock)\n用 func 保存原函数" {class: secondary_service; width: 190}
+  wrap: "创建 wrapper\n初始化 records = []" {class: primary_service; width: 200}
+  bind: "名字 query_stock\n改指向 wrapper" {class: secondary_service; width: 172}
+  original -> wrap: {class: primary_edge}
+  wrap -> bind: 返回 {class: primary_edge}
+}
+
+execution: 调用时 · query_stock("KB-001") 每次都先进入 wrapper {
+  class: boundary
+  direction: right
+  before: "调用前记起点\ntime.perf_counter()" {class: primary_service; width: 208}
+  call: "调用原函数\nfunc(\"KB-001\")" {class: secondary_service; width: 160}
+  after: "记录耗时到 records\n原样返回 120" {class: success; width: 190}
+  before -> call: 转发实参 {class: primary_edge}
+  call -> after: {class: primary_edge}
+}

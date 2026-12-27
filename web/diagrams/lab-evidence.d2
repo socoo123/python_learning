@@ -1,0 +1,15 @@
+# 同一个住宿费问题，租户不同，能引用的条款就不同。旧版和未生效的版本都不能参与排名。
+...@styles/handbook
+
+direction: right
+
+q: "北京住宿费上限？" {class: secondary_service}
+north: "北区现行版\nTRAVEL@2" {class: primary_service}
+south: "南区现行版" {class: secondary_service}
+a: "引用北区条款\n600 元" {class: success}
+b: "引用南区条款\n520 元" {class: success}
+
+q -> north: "Alice" {class: primary_edge}
+q -> south: "Bob" {class: secondary_edge}
+north -> a: "选择原句" {class: primary_edge}
+south -> b: "选择原句" {class: secondary_edge}

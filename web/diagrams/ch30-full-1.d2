@@ -1,0 +1,17 @@
+# 用竖线运算符串联 prompt、model 和 parser 得到新的 Runnable，调用 chain.invoke 时才会从左到右处理输入。
+...@styles/handbook
+
+direction: right
+
+declaration: "声明   chain = prompt | model | parser     ·     调用   chain.invoke(row)" {
+  class: annotation
+  near: top-center
+}
+
+row: "row · dict\n{\"q\": \"你好\"}" {class: secondary_service; width: 142; height: 84}
+prompt: "prompt\n填入 {q}" {class: primary_service; width: 106; height: 84}
+model: "model\n生成回复" {class: primary_service; width: 106; height: 84}
+parser: "parser\n提取文本" {class: primary_service; width: 106; height: 84}
+answer: "输出 str\n回答文本" {class: success; width: 106; height: 84}
+
+row -> prompt -> model -> parser -> answer: {class: primary_edge}

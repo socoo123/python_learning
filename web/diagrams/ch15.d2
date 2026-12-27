@@ -1,0 +1,13 @@
+# 对筛选结果排序、计数，再截取页面。第 2 页只有 ID 4，总数仍然是 3。
+...@styles/handbook
+
+direction: right
+
+filter: "价格 ≤ 100\n排除 ID 1" {class: secondary_service}
+order: "按价格升序\n2、3、4" {class: primary_service}
+count: "total = 3" {class: secondary_service}
+slice: "第 2 页\n只有 ID 4" {class: success}
+
+filter -> order: "稳定排序" {class: primary_edge}
+order -> count: "len(rows)" {class: secondary_edge}
+order -> slice: "rows[2:4]" {class: primary_edge}

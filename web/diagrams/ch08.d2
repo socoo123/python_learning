@@ -1,0 +1,15 @@
+# 同样一对 Counter，减号只留下正增量，subtract 还保留下降和持平的项。
+...@styles/handbook
+
+direction: right
+
+counts: "按 404 / 500 / 503 排列\n今日 1, 2, 1　昨日 3, 1, 1" {class: secondary_service}
+positive: "today - yesterday\n只保留正数" {class: primary_service}
+delta: "delta.subtract(yesterday)\n就地更新副本" {class: secondary_service}
+growth: "新增告警\n500: +1" {class: success}
+report: "完整日报\n404: -2　500: +1　503: 0" {class: secondary_service}
+
+counts -> positive: "看增长" {class: primary_edge}
+counts -> delta: "看变化" {class: secondary_edge}
+positive -> growth: {class: primary_edge}
+delta -> report: {class: secondary_edge}

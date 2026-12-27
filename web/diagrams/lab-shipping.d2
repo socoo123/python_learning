@@ -1,0 +1,13 @@
+# 回调到达的先后不决定包裹状态。版本 4 已签收，迟到的版本 3 只能记入历史。
+...@styles/handbook
+
+direction: right
+
+first: "P1 · seq 4\ndelivered" {class: secondary_service}
+second: "P1 · seq 3\nshipped" {class: secondary_service}
+history: "事件表\n两条记录" {class: datastore}
+now: "P1 当前状态\n仍为已签收" {class: primary_service}
+
+first -> history: "先到 · accepted" {class: primary_edge}
+second -> history: "迟到 · stale" {class: secondary_edge}
+history -> now: "取最高版本" {class: primary_edge}

@@ -1,0 +1,16 @@
+# 普通 JSON 等全文生成后一次返回；SSE 可逐段推送，但要提前看到首字，模型也得提供流式增量。
+...@styles/handbook
+vars: {d2-config: {layout-engine: dagre}}
+direction: right
+
+chat: "POST /chat\napplication/json" {class: secondary_service; width: 196; height: 88}
+waiting: "约 0.3 秒\n仍在等待全文" {class: secondary_service; width: 178; height: 88}
+complete: "约 10 秒才见首字\n收到完整 JSON" {class: secondary_service; width: 194; height: 88}
+stream: "POST /chat/stream\ntext/event-stream" {class: primary_service; width: 196; height: 88}
+first: "约 0.3 秒见首字\ndata: M\\n\\n" {class: primary_service; width: 178; height: 88}
+end: "约定的结束事件\ndata: [DONE]\\n\\n" {class: primary_service; width: 194; height: 88}
+
+chat -> waiting: 生成中 {class: secondary_edge}
+waiting -> complete: 一次返回 {class: secondary_edge}
+stream -> first: yield {class: primary_edge}
+first -> end: 逐字 yield {class: primary_edge}

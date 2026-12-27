@@ -1,0 +1,15 @@
+# 按类目分组后，最低价和库存货值各算一次。D 和 A 同价，先入组的 D 胜出。
+...@styles/handbook
+
+direction: right
+
+group: "按类目分组\ndefaultdict" {class: primary_service}
+prices: "书：B 800、D 500、A 500\n杯：C 600" {class: secondary_service}
+amounts: "书：1600 + 1500 + 500\n杯：600 × 0" {class: secondary_service}
+cheap: "书选 D，杯选 C" {class: success}
+total: "书 3600 分，杯 0 分" {class: success}
+
+group -> prices: "报价" {class: primary_edge}
+group -> amounts: "货值" {class: secondary_edge}
+prices -> cheap: "min" {class: primary_edge}
+amounts -> total: "累加" {class: secondary_edge}

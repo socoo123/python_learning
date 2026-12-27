@@ -1,0 +1,26 @@
+{
+  "incidents": [
+    {"id":"INC-431", "service":"checkout", "at":"2026-05-12T08:15:00Z", "alert":"结算接口 5xx 告警，用户重复提交订单"},
+    {"id":"INC-432", "service":"inventory", "at":"2026-05-12T08:15:00Z", "alert":"预占库存偶发失败，重试量上升"}
+  ],
+  "minutes": [
+    {"service":"checkout", "end":"2026-05-12T08:10:00Z", "requests":900, "failures":1},
+    {"service":"checkout", "end":"2026-05-12T08:11:00Z", "requests":980, "failures":2},
+    {"service":"checkout", "end":"2026-05-12T08:12:00Z", "requests":1020, "failures":8},
+    {"service":"checkout", "end":"2026-05-12T08:13:00Z", "requests":1100, "failures":120},
+    {"service":"checkout", "end":"2026-05-12T08:14:00Z", "requests":1000, "failures":220},
+    {"service":"checkout", "end":"2026-05-12T08:15:00Z", "requests":900, "failures":250},
+    {"service":"checkout", "end":"2026-05-12T08:16:00Z", "requests":870, "failures":42},
+    {"service":"inventory", "end":"2026-05-12T08:11:00Z", "requests":1200, "failures":5},
+    {"service":"inventory", "end":"2026-05-12T08:12:00Z", "requests":1100, "failures":7},
+    {"service":"inventory", "end":"2026-05-12T08:13:00Z", "requests":900, "failures":12},
+    {"service":"inventory", "end":"2026-05-12T08:14:00Z", "requests":800, "failures":10},
+    {"service":"inventory", "end":"2026-05-12T08:15:00Z", "requests":1000, "failures":16}
+  ],
+  "releases": [
+    {"service":"checkout", "at":"2026-05-12T06:20:00Z", "version":"v3.17.0", "change":"增加优惠券命中率指标"},
+    {"service":"checkout", "at":"2026-05-12T08:12:30Z", "version":"v3.18.0", "change":"启用新版优惠券校验器"},
+    {"service":"inventory", "at":"2026-05-12T08:13:00Z", "version":"v2.6.1", "change":"调整库存预占重试间隔"},
+    {"service":"checkout", "at":"2026-05-12T08:15:45Z", "version":"v3.18.1", "change":"关闭新版校验器开关"}
+  ]
+}

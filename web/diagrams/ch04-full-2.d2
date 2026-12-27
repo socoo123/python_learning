@@ -1,0 +1,32 @@
+# retry(times=3) 的三次机会包含首次调用，任一次成功就返回，三次都失败才抛出最后一次异常。
+...@styles/handbook
+vars: {d2-config: {layout-engine: dagre}}
+
+grid-columns: 1
+grid-gap: 18
+
+definition: 定义时 · f = retry(times=3)(f) {
+  class: boundary
+  direction: right
+  factory: "外层工厂\nretry(times=3)" {class: secondary_service; width: 140; height: 72}
+  decorate: "中层 decorator(f)\n用 func 保存原函数" {class: secondary_service; width: 185; height: 72}
+  bind: "名字 f 改指向\n内层 wrapper" {class: primary_service; width: 150; height: 72}
+  factory -> decorate: 返回 decorator {class: primary_edge}
+  decorate -> bind: 返回 {class: primary_edge}
+}
+
+execution: 调用时 · wrapper 最多尝试 3 次，每次失败都更新 last_exc = e {
+  class: boundary
+  direction: right
+  first: "第 1 次\n成功？" {class: decision; width: 116; height: 104}
+  second: "第 2 次\n成功？" {class: decision; width: 116; height: 104}
+  third: "第 3 次\n成功？" {class: decision; width: 116; height: 104}
+  failed: "次数用尽\nraise last_exc" {class: failure; width: 140}
+  done: "立即 return\n不再重试" {class: success; width: 140}
+  first -> second: 否 {class: fallback_edge}
+  second -> third: 否 {class: fallback_edge}
+  third -> failed: 否 {class: fallback_edge}
+  first -> done: 是 {class: primary_edge}
+  second -> done: 是 {class: primary_edge}
+  third -> done: 是 {class: primary_edge}
+}

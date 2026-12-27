@@ -1,0 +1,18 @@
+# 查商品和查库存各占一轮，回答还要一轮；只给两轮预算，即使已查到库存也只能返回「预算耗尽」。
+...@styles/handbook
+
+direction: down
+vars: {d2-config: {layout-engine: dagre}}
+
+budget: "还有决策\n预算吗？" {class: decision; width: 186; height: 100}
+step: "decide(query, obs)\n根据问题和观察决策" {class: primary_service; height: 72}
+execute: "校验参数与权限\n通过后调用工具" {class: secondary_service; height: 68}
+answer: "返回答案：库存 12 件" {class: success; height: 60}
+stop: "未完成：预算耗尽" {class: failure; height: 60}
+
+budget -> step: 是，消耗一轮 {class: primary_edge}
+budget -> stop: 否 {class: fallback_edge}
+step -> answer: answer {class: primary_edge}
+step -> execute: tool {class: primary_edge}
+execute -> budget: "结果或可纠正的错误\n追加到 obs" {class: primary_edge}
+step -> budget: "格式错误\n追加到 obs" {class: fallback_edge}

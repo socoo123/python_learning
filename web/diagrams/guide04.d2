@@ -1,0 +1,15 @@
+# 工单归属和订单归属独立检查。拥有一张写着 B200 的工单，不等于有权读取 B200。
+...@styles/handbook
+
+direction: right
+
+ticket: "get_ticket\n检查工单归属" {class: primary_service}
+order: "lookup_order\n检查订单归属" {class: primary_service}
+answer: "按订单状态回答" {class: success}
+hidden: "404 · 工单不可见" {class: failure}
+handoff: "无可见订单\n转人工" {class: warning}
+
+ticket -> order: "本人工单" {class: primary_edge}
+ticket -> hidden: "不属于本人" {class: fallback_edge}
+order -> answer: "A100" {class: primary_edge}
+order -> handoff: "B200" {class: fallback_edge}

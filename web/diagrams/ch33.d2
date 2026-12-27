@@ -1,0 +1,19 @@
+# 每人限两次时，A 第二次提问即使命中缓存也会用掉最后一次配额，第三次直接返回 429。
+...@styles/handbook
+vars: {d2-config: {layout-engine: dagre}}
+direction: down
+
+request: "已认证的 POST /chat：校验请求体" {class: primary_service; height: 58}
+invalid: "422 · 参数错误" {class: failure; height: 58}
+quota: "还有请求配额？" {class: decision; width: 253; height: 82}
+limited: "429 · 配额已用完" {class: failure; height: 58}
+lookup: "按 (user, query) 查缓存" {class: primary_service; height: 58}
+reused: "返回已有结果\ncached: True" {class: success; height: 76}
+generate: "调用模型，记录用量\n缓存完整结果并返回" {class: primary_service; height: 76}
+
+request -> invalid: 缺少 query {class: fallback_edge}
+request -> quota: 合法 {class: primary_edge}
+quota -> limited: "used ≥ 2" {class: fallback_edge}
+quota -> lookup: "used < 2，扣 1 次" {class: primary_edge}
+lookup -> reused: 命中 {class: secondary_edge}
+lookup -> generate: 未命中 {class: primary_edge}

@@ -1,218 +1,181 @@
-/**
- * 章节页:只读教程、目录、作业路径、闪卡、已学完勾选。
- * 正文来自页面内嵌的 #chapter-data,不发额外请求,双击 html 也能开。
- */
 (function (root) {
   "use strict";
+  const { h } = root.PYDom;
+  const state = root.PYLearnState;
+  const chapter = JSON.parse(document.getElementById("chapter-data").textContent);
+  const nav = JSON.parse(document.getElementById("chapter-nav").textContent);
+  const course = Boolean(chapter.dir);
+  const project = chapter.track === "labs";
+  const shortUrl = `${chapter.id}.html`;
+  const fullUrl = `${chapter.id}-full.html`;
+  const groupUrl = `../modules/${chapter.moduleId}.html` + (chapter.track === "walkthrough" ? "#guides" : "");
+  const prefix = course ? "Ch" : project ? "Lab " : "导读 ";
+  const column = h("div", { class: "page-stack" });
+  const breadcrumb = h("nav", { class: "breadcrumb", "aria-label": "当前位置" }, [
+    h("a", { href: groupUrl, text: chapter.moduleTitle }),
+    h("span", { class: "sep", text: "/" }),
+    h("span", { text: prefix + chapter.num }),
+  ]);
+  if (course) {
+    breadcrumb.append(h("a", {
+      class: "edition", href: chapter.full ? shortUrl : fullUrl,
+      text: chapter.full ? "返回精简版" : "展开原讲义",
+    }));
+  }
+  column.append(breadcrumb, h("h1", { text: chapter.title }));
+  if (chapter.full) column.append(h("p", { class: "edition-note", text: "原讲义保留完整推导、Java 对照和原题。练习按需选择；要查看实测输出或编辑代码，请返回精简版。" }));
 
-  function copyText(text, btn) {
-    function done() {
-      btn.textContent = "已复制 ✓";
-      setTimeout(function () {
-        btn.textContent = "复制";
-      }, 1500);
-    }
-    function fallback() {
-      var ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-        done();
-      } catch (e) {
-        /* 放弃 */
-      }
-      document.body.removeChild(ta);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, fallback);
-    } else {
-      fallback();
-    }
+  // 原讲义小节逐条可达：字典没有收录的进阶知识也能按原章号找到。
+  if (chapter.knowledge?.length) {
+    const items = chapter.knowledge.map(s => h("li", {}, [h("a", {
+      text: s.heading.replace(/[(（]对应[：:].*$/, "").replace(/[🟡🔴🟢⚠️]/gu, "").trim(),
+      href: `${fullUrl}#${s.id}`,
+    })]));
+    column.append(h("details", { class: "knowledge" }, [
+      h("summary", { text: `全部知识点 · ${items.length} 个原文小节` }), h("ol", {}, items),
+    ]));
   }
 
-  function assignmentCard(chapter, h) {
-    var file = chapter.moduleDir + "/ch" + chapter.num + "/ch" + chapter.num + "_assignment.py";
-    var cmd = "uv run pytest " + chapter.moduleDir + "/ch" + chapter.num + "/test_ch" + chapter.num + "_assignment.py -v";
-    var copyBtn = h("button", {
-      type: "button",
-      class: "copy-btn",
-      text: "复制",
-      onclick: function () {
-        copyText(cmd, copyBtn);
-      },
-    });
-    var extra =
-      chapter.runMode === "local" ? " 本章依赖系统或网络库，先按模块说明做 uv sync --extra。" : "";
-    return h("div", { class: "local-notice" }, [
-      h("div", { class: "ln-title", text: "作业在仓库里写" }),
-      h("p", { text: "网页只读教程。实现写在五件套的 assignment 文件里，用 pytest 验证。" + extra }),
-      h("p", {}, [document.createTextNode("打开 "), h("code", { text: file })]),
-      h("div", { class: "ln-cmd" }, [h("code", { text: cmd }), copyBtn]),
+  const article = h("article");
+  root.PYMarkdown.renderMarkdown(article, chapter.tutorialMd, chapter.toc.map(s => s.id));
+  if (course && !chapter.full) {
+    let inTable = false, row = 0;
+    for (const element of article.children) {
+      if (element.tagName === "H2") inTable = element.textContent.startsWith("速查");
+      if (inTable && element.tagName === "TABLE") {
+        element.classList.add("lookup-grid");
+        element.querySelectorAll("tbody tr").forEach(tr => { tr.id = `api-${++row}`; });
+      }
+    }
+  }
+  root.PYSnippets.attach(article, chapter.examples);
+  column.append(article);
+
+  if (course) {
+    const dir = `${chapter.dir}/${chapter.id}`;
+    const extra = chapter.extra ? ` --extra ${chapter.extra}` : "";
+    const exercise = h("details", { class: "flashcards", id: "assignment" }, [
+      h("summary", { text: "选练 · 原题库与本地命令" }),
+      h("p", { text: "不必清空整章题库。挑一道相关题，写完后用 -k 指定对应测试名。" }),
+      h("code", { text: `${dir}/${chapter.id}_assignment.py` }),
+      h("pre", {}, [h("code", { text: `uv run${extra} pytest ${dir}/test_${chapter.id}_assignment.py` })]),
     ]);
+    root.PYSnippets.attach(exercise, []);
+    column.append(exercise);
+    const projectForChapter = { ch18: "shipping", ch19: "shipping", ch16: "exam", ch20: "exam",
+      ch29: "evidence", ch31: "evidence", ch32: "approval", ch33: "approval" };
+    const lab = root.PY_LEARN.index.projects.chapters.find(p => p.id === `lab-${projectForChapter[chapter.id]}`);
+    if (lab) exercise.append(h("p", {}, [h("a", { class: "edition", href: lab.id + ".html", text: `相关实战：${lab.title}` })]));
+  } else if (project) {
+    // 任务书中的先修章号直接回到教材，代码块保持原样，方便复制。
+    for (const p of article.querySelectorAll("p")) {
+      if (!p.textContent.startsWith("先修")) continue;
+      for (const node of Array.from(p.childNodes)) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        const parts = node.textContent.split(/(Ch\d\d)/);
+        node.replaceWith(...parts.map((part, i) => i % 2 ? h("a", { href: part.toLowerCase() + ".html", text: part }) : part));
+      }
+    }
   }
-
-  function completeToggle(chapterId, state, h) {
-    var card = h("div", { class: "complete-card" });
-    var title = h("span", { class: "cc-title" });
-    var sub = h("span", { class: "cc-sub" });
-    var input = h("input", { type: "checkbox" });
-    input.addEventListener("change", function () {
-      state.setChapterComplete(chapterId, input.checked);
-    });
-    card.appendChild(
-      h("label", {}, [
-        input,
-        h("span", {}, [
-          title,
-          sub,
-          h("span", { class: "cc-note", text: "进度存在本机浏览器（localStorage），刷新不会丢。" }),
-        ]),
-      ]),
-    );
-    function paint() {
-      var done = state.isComplete(chapterId);
-      card.classList.toggle("done", done);
-      input.checked = done;
-      title.textContent = done ? "已学完本章" : "我已学完本章";
-      sub.textContent = done ? "进度已勾选，可在首页和模块列表里看到。" : "学完教程和作业后勾选，外面的进度条会跟着更新。";
-    }
-    state.subscribeProgress(paint);
-    paint();
-    return card;
-  }
-
-  document.addEventListener("DOMContentLoaded", function () {
-    var mount = document.getElementById("page-root");
-    var h = root.PYDom && root.PYDom.h;
-    var state = root.PYLearnState;
-    var dataEl = document.getElementById("chapter-data");
-    var navEl = document.getElementById("chapter-nav");
-    if (!mount || !h || !dataEl || !state || !root.PYMarkdown) return;
-
-    var chapter;
-    try {
-      chapter = JSON.parse(dataEl.textContent || "");
-    } catch (e) {
-      mount.appendChild(h("div", { class: "notice-card", text: "章节数据解析失败。" }));
-      return;
-    }
-    var nav = {};
-    try {
-      nav = JSON.parse((navEl && navEl.textContent) || "{}");
-    } catch (e) {
-      nav = {};
-    }
-
-    var site = root.SITE_ROOT || "../";
-    var tocItems = (chapter.toc || []).filter(function (s) {
-      return s.heading && String(s.heading).trim();
-    });
-    var showToc = tocItems.length >= 3;
-
-    var badge = h("span", { class: "status-pill done", text: "已学完" });
-    badge.hidden = true;
-
-    var column = h("div", { class: "page-stack" }, [
-      h("nav", { class: "breadcrumb" }, [
-        h("a", { href: site + "index.html", text: "课程地图" }),
-        h("span", { class: "sep", text: "/" }),
-        h("a", { href: site + "modules/" + chapter.moduleId + ".html", text: chapter.moduleTitle || "" }),
-        h("span", { class: "sep", text: "/" }),
-        h("span", { text: "Ch" + chapter.num }),
-      ]),
-      h("header", { class: "chapter-header" }, [
-        h("div", {}, [
-          h("div", { class: "chapter-kicker", text: "第 " + chapter.num + " 课" }),
-          h("h1", { text: chapter.title }),
-        ]),
-        badge,
-      ]),
+  if (chapter.reviewMd) {
+    const body = h("div");
+    const review = h("details", { class: "flashcards", id: "review" }, [
+      h("summary", { text: course ? "复习卡 · 先回忆再对照" : "复盘与取舍" }), body,
     ]);
-
-    var tutorial = h("div", {});
-    root.PYMarkdown.renderMarkdown(
-      tutorial,
-      chapter.tutorialMd,
-      tocItems.map(function (s) {
-        return s.id;
-      }),
-    );
-    column.appendChild(h("section", {}, [tutorial]));
-    column.appendChild(assignmentCard(chapter, h));
-    column.appendChild(completeToggle(chapter.id, state, h));
-
-    if (chapter.reviewMd && String(chapter.reviewMd).trim()) {
-      var fcBody = h("div", { class: "fc-body" });
-      root.PYMarkdown.renderMarkdown(fcBody, chapter.reviewMd);
-      column.appendChild(
-        h("details", { class: "flashcards" }, [
-          h("summary", {}, [document.createTextNode("记忆闪卡"), h("span", { class: "fc-hint", text: "点开复习" })]),
-          fcBody,
-        ]),
-      );
+    // 原复习卡只在展开时渲染，首屏不加载对应的代码和图。
+    review.addEventListener("toggle", () => {
+      if (!review.open || body.childElementCount) return;
+      root.PYMarkdown.renderMarkdown(body, chapter.reviewMd);
+      root.PYSnippets.attach(body, []);
+      fixLinks(body);
+    });
+    column.append(review);
+  }
+  function fixLinks(container) {
+    for (const link of container.querySelectorAll("a[href]")) {
+      const href = link.getAttribute("href");
+      if (href === "./full.md" || href === "full.md") link.href = fullUrl;
+      else if (href.endsWith("_assignment.py")) link.href = "#assignment";
+      else if (href.endsWith("review.md") || href === "../../REVIEW.md") link.href = "#review";
+      else if (href === "../../labs/ch08.md") link.href = "guide08.html";
+      else if (href === "./tutorial.md") link.href = shortUrl;
     }
+  }
+  fixLinks(article);
 
-    if (nav.prev || nav.next) {
-      var pn = h("div", { class: "prevnext" });
-      if (nav.prev) {
-        pn.appendChild(
-          h("a", { href: nav.prev.id + ".html" }, [
-            h("div", { class: "pn-label", text: "← 上一章 Ch" + nav.prev.num }),
-            h("span", { class: "pn-title", text: nav.prev.title }),
-          ]),
-        );
-      } else {
-        pn.appendChild(h("span", {}));
-      }
-      if (nav.next) {
-        pn.appendChild(
-          h("a", { class: "pn-next", href: nav.next.id + ".html" }, [
-            h("div", { class: "pn-label", text: "下一章 Ch" + nav.next.num + " →" }),
-            h("span", { class: "pn-title", text: nav.next.title }),
-          ]),
-        );
-      }
-      column.appendChild(pn);
-    }
+  const check = h("input", { type: "checkbox" });
+  check.checked = state.isComplete(chapter.id);
+  check.onchange = () => state.setChapterComplete(chapter.id, check.checked);
+  column.append(h("div", { class: "complete-card" }, [h("label", {}, [check,
+    h("span", { text: course ? "已读这一章" : project ? "已通过个人实现验收" : "已读这节导读" }),
+  ])]));
+  const pager = h("nav", { class: "prevnext", "aria-label": "相邻内容" });
+  for (const [name, item] of [["prev", nav.prev], ["next", nav.next]]) {
+    const next = name === "next";
+    const label = next ? "下一篇" : "上一篇";
+    const suffix = chapter.full ? "-full" : "";
+    if (item) {
+      pager.append(h("a", { class: next ? "pn-next" : "", href: `${item.id}${suffix}.html` }, [
+        h("span", { class: "pn-label", text: `${label} · ${prefix}${item.num}` }),
+        h("span", { class: "pn-title", text: item.title }),
+      ]));
+    } else pager.append(h("a", { class: next ? "pn-next" : "", href: course ? "../index.html" : groupUrl, text: course ? "返回教材目录" : "返回实战 Lab" }));
+  }
+  column.append(pager);
 
-    var layout = h("div", { class: showToc ? "chapter-layout has-toc" : "chapter-layout" });
-    if (showToc) {
-      var toc = h("nav", { class: "chapter-toc", "aria-label": "目录" }, [
-        h("div", { class: "chapter-toc-label", text: "目录" }),
-        h(
-          "ol",
-          {},
-          tocItems.map(function (s) {
-            var label = String(s.heading).replace(/^#+\s*/, "");
-            return h("li", {}, [
-              h("a", {
-                href: "#" + s.id,
-                text: label,
-                onclick: function (e) {
-                  var target = document.getElementById(s.id);
-                  if (!target) return;
-                  e.preventDefault();
-                  target.scrollIntoView({ behavior: "smooth", block: "start" });
-                  if (history.replaceState) history.replaceState(null, "", "#" + s.id);
-                },
-              }),
-            ]);
-          }),
-        ),
-      ]);
-      layout.appendChild(toc);
-    }
-    layout.appendChild(column);
-    mount.appendChild(layout);
-
-    function paintBadge() {
-      badge.hidden = !state.isComplete(chapter.id);
-    }
-    state.subscribeProgress(paintBadge);
-    paintBadge();
+  const sections = Array.from(article.querySelectorAll("h2[id], [data-trace-title]"));
+  const links = sections.map(section => {
+    const demo = section.dataset.traceTitle;
+    const title = demo ? `演示：${demo}` :
+      section.textContent.replace(/[(（]对应[：:].*$/, "").replace(/[🟡🔴🟢⚠️]/gu, "").trim();
+    return h("a", { href: "#" + section.id, class: demo ? "toc-trace" : null, text: title });
   });
-})(typeof globalThis !== "undefined" ? globalThis : this);
+  const toc = h("nav", { class: "chapter-toc", "aria-label": "本页目录" }, [
+    h("div", { class: "chapter-toc-label" }, [
+      h("span", { text: "本页目录" }), h("a", { href: "#page-root", text: "回到顶部" }),
+    ]),
+    h("ol", {}, links.map(link => h("li", {}, [link]))),
+  ]);
+  if (course) toc.append(h("a", { href: `../modules/reference.html?module=${chapter.moduleId}`, text: "查本模块函数" }));
+  const layout = h("div", { class: "chapter-layout" }, [column, toc]);
+  document.getElementById("page-root").append(layout);
+
+  // 按实际标题位置同步目录。长章只滚动目录内部，不让选中项把正文拉走。
+  const header = document.querySelector(".topbar");
+  let active, frame;
+  function followReading() {
+    frame = 0;
+    const line = header.getBoundingClientRect().bottom + 56;
+    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    let i = sections.length - 1;
+    while (i > 0 && (!sections[i].offsetHeight || (!atEnd && sections[i].getBoundingClientRect().top > line))) i--;
+    if (active === links[i]) return;
+    active?.removeAttribute("aria-current");
+    active = links[i];
+    if (!active) return;
+    active.setAttribute("aria-current", "location");
+    const y = active.offsetTop;
+    if (y < toc.scrollTop || y + active.offsetHeight > toc.scrollTop + toc.clientHeight) {
+      toc.scrollTop = y - toc.clientHeight / 2;
+    }
+  }
+  function scheduleReading() {
+    if (!frame) frame = requestAnimationFrame(followReading);
+  }
+  root.addEventListener("scroll", scheduleReading, { passive: true });
+  new ResizeObserver(scheduleReading).observe(column);
+
+  function anchor() {
+    let target = document.getElementById(location.hash.slice(1));
+    if (!target) return;
+    if (target.tagName === "DETAILS") target.open = true;
+    // 编辑或只看代码时没有可见画布，跳到包含“还原 / 显示图解”的工具栏，不清空输入。
+    if (target.dataset.traceTitle && !target.offsetHeight) target = target.closest(".snippet");
+    target.scrollIntoView({ block: "start" });
+  }
+  toc.addEventListener("click", e => {
+    if (e.target.hash === location.hash && location.hash) anchor();
+  });
+  root.addEventListener("hashchange", anchor);
+  if (location.hash) anchor();
+})(globalThis);

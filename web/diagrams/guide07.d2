@@ -1,0 +1,14 @@
+# 模型只接收问题和可见的状态。候选动作回到本地，还要验证结构与权限。
+...@styles/handbook
+
+direction: right
+vars: {d2-config: {layout-engine: tala}}
+
+model: "适配器发送\n问题和订单状态" {class: secondary_service}
+guard: "本地检查\n动作结构与权限" {class: primary_service}
+ok: "执行允许的动作" {class: success}
+fail: "拒绝动作，转人工" {class: warning}
+
+model -> guard: "候选动作" {class: primary_edge}
+guard -> ok: "合法且有权" {class: primary_edge}
+guard -> fail: "越权或伪造" {class: fallback_edge}

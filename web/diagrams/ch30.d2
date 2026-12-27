@@ -1,0 +1,13 @@
+# 同一个提示对象可直接交给聊天模型；若下一步是只接收字符串的函数，先用 to_string() 取出“商城：有货吗”。
+...@styles/handbook
+
+direction: right
+
+row: "字典 row\nshop: 商城\nq: 有货吗" {class: secondary_service; width: 144; height: 114}
+value: "prompt.invoke(row)\nStringPromptValue\n商城：有货吗" {class: primary_service; width: 226; height: 114}
+chat: "传给聊天模型\n得到 AIMessage" {class: primary_service; width: 194; height: 84}
+text_fn: "先用 to_string()\n再传给纯文本函数" {class: secondary_service; width: 194; height: 84}
+parser: "StrOutputParser\n输出 str" {class: success; width: 180; height: 84}
+
+row -> value -> chat -> parser: {class: primary_edge}
+value -> text_fn -> parser: {class: secondary_edge}

@@ -1,452 +1,123 @@
-# Ch25 · CLI 工具开发:Typer + Rich
+# Ch25 · CLI 工具开发：Typer + Rich
 
-> **预计**:1 天 ｜ **前置**:Ch08(Counter)、Ch02(解包/推导式)、Ch07(类型注解)｜ **M4 第 3 章**
-> **目标**:把脚本变成**漂亮的命令行工具**——`Typer` 用类型注解定义命令/参数/选项(= Java Picocli,FastAPI 同作者 Sebastián Ramírez),`Rich` 渲染彩色表格/面板/进度条。本章把 Ch08 的日志分析器改造成 `loganalyzer analyze access.json --top 3` 这种**正经 CLI**。
+值班同事要看热门 IP，流水线要解析同一份统计。若先打印「分析完成」再输出 JSON，人能看懂，管道却读不进去。用 Typer 校验参数，Rich 渲染给人看的报告，给机器的输出则约定好数据格式和退出码。
 
-> 📐 **本教程的契约**:§25.3–§25.7 对应作业(4 个纯/渲染函数 + 2 个 Typer 命令体)。
+不同于 Java Picocli 在类和字段上写注解，Typer 像 FastAPI 一样读取函数签名。命令负责输入输出，统计函数只返回数据。示例依赖 `--extra devops`。
 
----
+## 速查：声明命令与参数
 
-## 🗺️ 本章地图
+| 写法 | 解决什么问题 | 例子或边界 |
+|---|---|---|
+| `app = typer.Typer(help="日志分析")` | 建立 CLI | 在 `if __name__ == "__main__":` 下调用 `app()`，避免导入即执行 |
+| `@app.command()` | 把函数注册成命令 | 函数名给出命令名，文档字符串进入 `--help` |
+| `@app.callback()` | 固定为命令组，接收全局选项 | 单命令无回调时用 `tool access.json`；加回调或第二个命令后用 `tool analyze access.json` |
+| `name: str`、`loud: bool = False` | 按签名推断参数 | 无默认值的 `name` 是必填位置参数；布尔选项用 `--loud` 开启 |
+| `path: Path = typer.Argument(..., exists=True, dir_okay=False)` | 接收已有文件的路径 | `...` 表示必填；`Path` 来自 `pathlib`，单写类型不检查存在性 |
+| `source: typer.FileText = typer.Argument(...)` | 直接接收打开的文本流 | 传文件名读文件，传 `-` 读标准输入；与拿到 `Path` 不同 |
+| `top: int = typer.Option(5, "--top", "-n", min=1, help="IP 数")` | 声明默认值、长短名、范围和帮助 | `--top 3` 等价于 `-n 3`；传 `0` 在进入函数前就会被拒绝 |
+| `fmt: str = typer.Option("table", "--format", "-f")` | 选择输出格式 | `-f json` 给机器读；要限制取值可用枚举代替 `str` |
 
-**作业 ↔ 教程对应表**:
+## 速查：统计、渲染与进程接口
 
-| 作业 | 对应小节 | 核心知识点 |
-|------|----------|-----------|
-| `summarize_status` | §25.3 | Counter 统计(复用 Ch08) |
-| `top_ips` | §25.3 | Counter.most_common(top-N) |
-| `error_logs` | §25.3 | 列表推导过滤(复用 Ch03) |
-| `make_table` | §25.4 | Rich Table: add_column / add_row(*解包) |
-| `make_summary_panel` | §25.5 | Rich Panel + 多组件组合 |
-| `analyze` 命令 | §25.6 | Typer: Argument / Option / 串起纯逻辑+渲染 |
-| `report` 命令 | §25.7 | 第 2 个子命令:复用所有函数做综合报告 |
+| 写法 | 解决什么问题 | 例子或边界 |
+|---|---|---|
+| `json.loads(path.read_text(encoding="utf-8"))` | 读取并解析 JSON 日志数组 | 已有文件流用 `json.load(source)`；逐行 JSON 不能当成一个数组读 |
+| `dict(Counter(r["status"] for r in logs))` | 统计各状态码次数 | 生成器逐条取值；`dict()` 把计数器转为普通字典 |
+| `Counter(r["ip"] for r in logs).most_common(n)` | 取访问次数降序的前 n 个 IP | 返回 `(ip, 次数)` 列表；同频按首次出现顺序，n 过大返回全部 |
+| `[r for r in logs if r["status"] >= threshold]` | 保序筛出错误记录 | 阈值 `500` 包含 `500`；生成新列表，不复制其中的字典 |
+| `Table(title="Top IP")`、`table.add_column("次数", justify="right")` | 构造表格 | 按显示顺序加列，数字靠右 |
+| `table.add_row(*row)` | 把一行拆成多个单元格 | `row = [ip, str(count)]`；不解包会把列表当成单个单元格而报错 |
+| `Panel(body, title="摘要", border_style="green")` | 为摘要加标题和边框 | 可装文字或表格；告警不能只靠颜色 |
+| `console.print(table)` | 渲染组件 | 构造时不打印；`Console(stderr=True)` 可让进度提示走标准错误 |
+| `typer.echo(json.dumps(data, ensure_ascii=False))` | 向标准输出写 JSON | `echo` 处理换行和终端编码；诊断用 `typer.echo(msg, err=True)` |
+| `raise typer.Exit(code=1)` | 报告执行失败 | `0` 正常，`1` 本例数据错误，`2` 用法错误。`return 1` 不能设置退出码 |
+| `CliRunner().invoke(app, args, input=text)` | 在进程内按真实参数调用 CLI | `args` 不含程序名；分别检查 `result.exit_code`、`result.stdout`、`result.stderr` |
 
----
+## 经典写法：返回 Rich 组件，把打印留给调用者
 
-## ⏱️ 学习路径:费曼五步(约 60 分钟)
-
-① 预览猜 → ② 写 assignment(7 处填空)→ ③ pytest 红绿 → ④ 费曼 → ⑤ 存闪卡。
-
----
-
-## ① 预览猜
-
-1. Java 写命令行工具用 Picocli(`@Command`/`@Option` 注解)。Python 的 Typer 用什么「声明」参数?(提示:你一直在用)
-2. 为什么本章要**把纯逻辑(summarize_status)和渲染(make_table)分开**?混在一起写会怎样?
-3. `table.add_row(*row)` 里的 `*` 是什么?(Ch01 学过)如果写成 `add_row(row)` 会发生什么?
-4. Typer 里「位置参数」和「选项」怎么区分声明?(`--top 3` vs 直接给文件名)
-5. 为什么生产 CLI 用 `typer.echo` 而不是 `print`?
-
----
-
-## §25.1 Typer:类型注解驱动的 CLI 🟡
-
-Typer 的核心理念和 FastAPI 一模一样——**类型注解驱动一切**。你写函数签名,Typer 自动生成 CLI、解析参数、生成 `--help`。
-
-**Java 对照最小例**(Picocli):
-
-```java
-@Command(name = "greet")
-class Greet implements Runnable {
-    @Parameters(index = "0") String name;          // 位置参数
-    @Option(names = "--loud") boolean loud;         // 选项
-    public void run() { System.out.println("Hello " + name); }
-}
-```
-
-**Python(Typer)等价物**——不用注解,直接读类型注解:
+`analyze access.json -n 3` 显示 Top IP 和状态分布。`report access.json --threshold 500` 复用统计结果，依次打印状态面板、Top IP 表、错误明细表（IP、路径、状态码）。
 
 ```python
-import typer
-
-app = typer.Typer()
-
-@app.command()
-def greet(name: str, loud: bool = False):
-    """打招呼。"""
-    msg = f"HELLO {name.upper()}!" if loud else f"Hello, {name}"
-    print(msg)
-
-if __name__ == "__main__":
-    app()
-```
-
-跑起来:
-
-```bash
-$ python greet.py John
-Hello, John
-$ python greet.py John --loud
-HELLO JOHN!
-$ python greet.py --help        # ← 自动生成,不用手写!
-```
-
-**Typer 的推断规则**(看签名就够了):
-
-| 你写的 | Typer 推断为 | 调用方式 |
-|--------|-------------|----------|
-| `name: str`(无默认) | **必填位置参数** | `greet John` |
-| `loud: bool = False`(有默认) | **`--loud` 开关** | `greet John --loud` |
-
-> 🟡 **Java 对比**:= Picocli 的 `@Command` + `@Parameters` + `@Option`,但 Typer **零注解**,直接读类型注解——更少样板。FastAPI 同作者,思路完全一致(请求参数 = CLI 参数)。
-
----
-
-## §25.2 Argument / Option / 单命令坑 🔴
-
-Typer 区分两种参数,可显式用 `typer.Argument` / `typer.Option` 声明(加帮助文案、短名):
-
-```python
-from pathlib import Path
-
-@app.command()
-def analyze(
-    path: Path = typer.Argument(..., help="日志文件路径"),      # 位置参数(...=无默认)
-    top: int = typer.Option(5, "--top", "-n", help="Top N"),    # 选项(默认 5,长/短名)
-    fmt: str = typer.Option("table", "--format", "-f"),
-):
-    ...
-```
-
-| 声明 | 含义 | 调用 |
-|------|------|------|
-| `typer.Argument(...)` | 必填位置参数(`...` 表示无默认) | `analyze access.json` |
-| `typer.Option(5, "--top", "-n")` | 选项(默认 5,长名 `--top`/短名 `-n`) | `analyze --top 3` 或 `-n 3` |
-| `name: str`(裸写) | 必填位置参数(同 Argument,但无 help) | 同 Argument |
-
-### ⚠️ 单命令坑(本章踩到过)🔴
-
-Typer 有个**反直觉行为**:如果一个 `Typer()` app **只注册了一个命令**,它会把这个命令**折叠成根命令**——命令名变成程序名本身,**不再作为子命令**。
-
-```python
-app = typer.Typer()
-
-@app.command()
-def analyze(path): ...       # 唯一一个命令
-
-# 调用:analyze 被折叠了!
-$ python app.py access.json          # ✅ 直接给 path
-$ python app.py analyze access.json  # ❌ "analyze" 被当成 path 了!
-```
-
-**解法**:加一个空的 `@app.callback()`,强制 app 成为「命令组」,analyze 就是正经子命令:
-
-```python
-app = typer.Typer()
-
-@app.callback()
-def _main():
-    """CLI。"""     # 空回调,只为让 app 成为命令组
-
-@app.command()
-def analyze(path): ...
-
-# 现在:
-$ python app.py analyze access.json   # ✅ 子命令形式(我们想要的)
-```
-
-> 🔴 **Python 特有**:这是 Typer 的设计取舍(单命令 CLI 不需要多余前缀)。Java Picocli 没这问题(总有 `@Command`)。本章作业里有**两个**命令(`analyze` + `report`),所以天然是命令组,但知道单命令坑能帮你调试别人的脚本。
-
----
-
-## §25.3 纯逻辑:Counter 统计与过滤(对应:`summarize_status`、`top_ips`、`error_logs`)🟢
-
-**关键设计原则**:把「算数据」和「画表格」分开。纯逻辑函数只返回 dict/list,**好测、好复用**;渲染交给 Rich。
-
-**真实场景例**(本章主线:运维分析 access_logs.json):
-
-```python
-from collections import Counter
-
-# logs 是 list[dict],每条形如:
-# {"ip": "192.168.1.1", "method": "GET", "path": "/api/products", "status": 200}
-
-def summarize_status(logs: list[dict]) -> dict[int, int]:
-    """状态码分布:{200: 13, 500: 3, ...}"""
-    return dict(Counter(log["status"] for log in logs))
-
-def top_ips(logs: list[dict], n: int = 5) -> list[tuple[str, int]]:
-    """访问次数最多的前 n 个 IP:[("192.168.1.1", 5), ...]"""
-    return Counter(log["ip"] for log in logs).most_common(n)
-
-def error_logs(logs: list[dict], threshold: int = 500) -> list[dict]:
-    """过滤出 status >= threshold 的日志(默认 5xx)。"""
-    return [log for log in logs if log["status"] >= threshold]
-```
-
-- `Counter(genexpr)` 数频次(Ch08 学过)。
-- `dict(Counter(...))` 转回普通 dict(Counter 是 dict 子类,转一下更「干净」,测试里 `type(x) is dict` 才过)。
-- `Counter.most_common(n)` 自带 top-N 语义,= Java `stream.sorted(降序).limit(n).toList()`,但更简洁。
-- `error_logs` 就是 Ch03 的**列表推导过滤**——Python 里过滤不需要 `stream().filter().collect()`,一行 `[x for x in xs if 条件]` 搞定。
-
-> 🟢 **秒懂**:这三题都是 M1/M2 知识点的复用,没有新东西。重点是体会「**纯逻辑层**」的设计——它们不知道 Rich 的存在,也不打印任何东西。
-
----
-
-## §25.4 Rich Table:构造表格(对应:`make_table`)🟡
-
-`Rich` 让终端输出变漂亮(表格/颜色/进度条/Markdown)。核心是 `Table`——先**构造**,再 `console.print` 才渲染。
-
-**真实场景例**(把 top_ips 的结果画成表格):
-
-```python
-from rich.table import Table
+from io import StringIO
 from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+def summary(status):
+    body = "\n".join(f"{code}: {n} 次" for code, n in sorted(status.items()))
+    return Panel(body, title="状态码摘要")
 
 table = Table(title="Top IP")
 table.add_column("IP")
-table.add_column("次数")
-table.add_row("192.168.1.1", "5")      # 一行 = 多个字符串参数
-table.add_row("10.0.0.5", "3")
+table.add_column("次数", justify="right")
+for ip, count in [("10.0.0.8", 2), ("10.0.0.3", 1)]:
+    table.add_row(ip, str(count))
 
-console = Console()
-console.print(table)       # ← 这一步才真正渲染(带边框、对齐、颜色)
+out = StringIO()
+console = Console(file=out, width=32, force_terminal=False, color_system=None)
+console.print(summary({500: 1, 200: 2}))
+console.print(table)
+print(out.getvalue(), end="")
 ```
 
-输出(终端里是彩色框):
+`StringIO` 接收渲染文本，无需替换全局 `System.out`。检查 `200: 2 次` 在 `500: 1 次` 前，不锁死边框、空格或 ANSI 色码。
 
-```
-        Top IP
-┏━━━━━━━━━━━━━┳━━━━━━┓
-┃ IP          ┃ 次数 ┃
-┡━━━━━━━━━━━━━╇━━━━━━┩
-│ 192.168.1.1 │ 5    │
-│ 10.0.0.5    │ 3    │
-└─────────────┴──────┘
-```
+## 例题：让流水线分清坏日志和参数错误
 
-### ❌→✅ 易错对照:`add_row` 要解包
+输入 JSON 数组，每条记录有字符串 `ip` 和整数 `status`。用 `-n 1` 只取访问最多的 IP，但状态码仍统计全部。下例应得到 `{"status":{"200":2,"500":1},"top_ips":[["10.0.0.8",2]]}`。JSON 语法错只写标准错误，退出 `1`；`-n 0` 退出 `2`。
 
-作业里 `rows` 是 `list[list[str]]`(每个内层 list 是一行)。直接传 list 会**把整行塞进一个单元格**:
+先让 Typer 校验选项，再解析数据。测试以 `-` 和 `input=` 传入文本，不落盘。单命令折叠后无需传 `analyze`。
+
+![参数错误、坏 JSON 和成功输出发生在不同阶段，分别返回退出码 2、1 和 0。](../../web/assets/diagrams/ch25.svg)
 
 ```python
-row = ["192.168.1.1", "5"]
+import json
+from collections import Counter
+import typer
+from typer.testing import CliRunner
 
-table.add_row(row)     # ❌ 错:把 ["192.168.1.1","5"] 当成 1 个单元格 → 列数对不上
-table.add_row(*row)    # ✅ 对:* 解包成 add_row("192.168.1.1", "5"),两列各归各位
-```
+app = typer.Typer()
 
-`*row` 是 Ch01 的**星号解包**:`f(*[a, b])` ≡ `f(a, b)`。
+def stats(logs, n):
+    status = Counter(r["status"] for r in logs)
+    ips = Counter(r["ip"] for r in logs)
+    return {"status": dict(status), "top_ips": ips.most_common(n)}
 
-### 设计:构造与打印分离
-
-`make_table` **只构造 Table 对象,不打印**。为什么?
-
-- **好测**:测试里能把 Table 渲染到 `io.StringIO()` 检查内容,不必抓真终端。
-- **好复用**:调用方能决定「打印到屏幕」还是「再加工」。
-- **关注点分离**:数据结构 vs 副作用(打印)。
-
-```python
-def make_table(title: str, columns: list[str], rows: list[list[str]]) -> Table:
-    table = Table(title=title)
-    for col in columns:
-        table.add_column(col)
-    for row in rows:
-        table.add_row(*row)        # * 解包:list → 多个参数
-    return table                    # 返回对象,不 print
-```
-
-> 🟡 **Java 对比**:Rich ≈ 没有直接等价(Java 终端美化库少且弱)。这是 Python 运维脚本「看着专业」的杀手锏。
-
----
-
-## §25.5 Rich Panel:面板与组件组合(对应:`make_summary_panel`)🟡
-
-Rich 不止有 Table。`Panel` 能把任意内容装进一个带边框、标题的「卡片」里,常用来做摘要/告警横幅。
-
-**真实场景例**(把状态码分布做成一个「摘要面板」):
-
-```python
-from rich.panel import Panel
-
-status = {200: 13, 201: 2, 500: 3}
-lines = [f"{code}: {cnt} 次" for code, cnt in sorted(status.items())]
-body = "\n".join(lines)              # "200: 13 次\n201: 2 次\n500: 3 次"
-
-panel = Panel(body, title="状态码摘要", border_style="green")
-console.print(panel)
-```
-
-输出:
-
-```
-╭─ 状态码摘要 ─╮
-│ 200: 13 次   │
-│ 201: 2 次    │
-│ 500: 3 次    │
-╰──────────────╯
-```
-
-### Panel vs Table:什么时候用哪个
-
-| 组件 | 适合 | 构造 |
-|------|------|------|
-| `Table` | **规整的行列数据**(Top N 列表) | `add_column` + `add_row` |
-| `Panel` | **一段文字/摘要**(统计、告警横幅) | `Panel(文本, title=...)` |
-
-`make_summary_panel` 和 `make_table` 一样**只构造不打印**——返回 `Panel` 对象,测试渲染到 StringIO 验证。
-
-> ✅ 做 `make_summary_panel`:`"\n".join(f"{k}: {v} 次" ...)` → `Panel(body, title=title)` → `return`。
-
----
-
-## §25.6 串起来:analyze 命令(对应:`analyze` 命令体)🟡
-
-把「读文件 + 纯逻辑 + 渲染」串成完整命令。**一个工具两种输出**(给人看的 table / 给机器看的 json)是 CLI 好习惯:
-
-```python
 @app.command()
 def analyze(
-    path: Path = typer.Argument(..., help="日志 json 文件路径"),
-    top: int = typer.Option(5, "--top", "-n", help="Top N 个 IP"),
-    fmt: str = typer.Option("table", "--format", "-f", help="table | json"),
-) -> None:
-    logs = json.loads(Path(path).read_text(encoding="utf-8"))   # 读 + 解析
-    status = summarize_status(logs)                              # §25.3 纯逻辑
-    ips = top_ips(logs, top)                                     # §25.3 纯逻辑
-    if fmt == "json":
-        typer.echo(json.dumps({"status": status, "top_ips": ips}, ensure_ascii=False))
-    else:
-        rows = [[ip, str(cnt)] for ip, cnt in ips]               # tuple → list[str]
-        console.print(make_table("Top IP", ["IP", "次数"], rows))  # §25.4 渲染
-        typer.echo(f"状态码分布: {status}")
-```
+    source: typer.FileText = typer.Argument(..., help="日志文件，- 表示标准输入"),
+    top: int = typer.Option(5, "--top", "-n", min=1),
+):
+    """统计状态码与热门 IP。"""
+    try:
+        logs = json.load(source)
+    except json.JSONDecodeError:
+        typer.echo("日志不是合法 JSON", err=True)
+        raise typer.Exit(code=1)
+    typer.echo(json.dumps(stats(logs, top)))
 
-### ❌→✅ 易错对照:CLI 输出用 `typer.echo` 不用 `print`
-
-```python
-print(json.dumps(...))        # ❌ 管道/重定向时编码可能炸(Windows 尤其)
-typer.echo(json.dumps(...))   # ✅ typer.echo 处理编码/管道/颜色剥离更稳
-```
-
-`typer.echo` = `print` 的 CLI 版,= Java `System.out.println` 但更智能。生产 CLI 用它。
-
-> ✅ 做 `analyze` 命令:读 json → summarize_status + top_ips → 按 fmt 分支输出。**注意 json 分支里 dict/tuple 会自动序列化,table 分支要把 tuple 转成 list[str]**。
-
----
-
-## §25.7 第 2 个子命令:report(对应:`report` 命令体)🔴
-
-一个真实 CLI 通常有多个子命令(想想 `git commit` / `git push`)。`report` 命令复用前面**所有**函数,生成一份「完整巡检报告」——状态码面板 + Top IP 表格 + 错误日志表。
-
-```python
-@app.command()
-def report(
-    path: Path = typer.Argument(..., help="日志 json 文件路径"),
-    top: int = typer.Option(5, "--top", "-n", help="Top N 个 IP"),
-    threshold: int = typer.Option(500, "--threshold", "-t", help="错误状态码阈值"),
-) -> None:
-    logs = json.loads(Path(path).read_text(encoding="utf-8"))
-    # ① 状态码摘要面板(§25.5)
-    console.print(make_summary_panel(summarize_status(logs), title="状态码摘要"))
-    # ② Top IP 表格(§25.4)
-    ip_rows = [[ip, str(cnt)] for ip, cnt in top_ips(logs, top)]
-    console.print(make_table("Top IP", ["IP", "次数"], ip_rows))
-    # ③ 错误日志表格(§25.3 过滤 + §25.4 渲染)
-    err_rows = [[l["ip"], l["path"], str(l["status"])] for l in error_logs(logs, threshold)]
-    console.print(make_table("错误日志", ["IP", "路径", "状态码"], err_rows))
-```
-
-- 注册**第二个** `@app.command()` 后,app 自动成为命令组(两个子命令并存):
-  ```bash
-  $ loganalyzer analyze access.json --top 3      # 子命令 1
-  $ loganalyzer report  access.json --threshold 500  # 子命令 2
-  ```
-- 体会**复用的威力**:`report` 一个纯逻辑都没新写,全是前面函数的组合——这正是「纯逻辑/渲染分离」的回报。
-
-> ✅ 做 `report` 命令:依次 print 三个组件(panel + 两个 table),全部复用已有函数。
-
----
-
-## §25.8 测试 CLI:CliRunner(讲透不出题)
-
-CLI 怎么测?`typer.testing.CliRunner`(基于 click 的 runner)在**进程内**跑命令,不用起子进程:
-
-```python
-from typer.testing import CliRunner
+text = """[{"ip":"10.0.0.8","status":200},
+           {"ip":"10.0.0.3","status":500},
+           {"ip":"10.0.0.8","status":200}]"""
 runner = CliRunner()
-
-result = runner.invoke(app, ["analyze", "logs.json", "--format", "json"])
-assert result.exit_code == 0          # 退出码:0 成功,2 用法错
-assert "192.168.1.1" in result.stdout # 输出
+ok = runner.invoke(app, ["-", "-n", "1"], input=text)
+bad = runner.invoke(app, ["-"], input="[")
+usage = runner.invoke(app, ["-", "-n", "0"], input=text)
+assert (ok.exit_code, bad.exit_code, usage.exit_code) == (0, 1, 2)
+assert bad.stdout == "" and bad.stderr.strip() == "日志不是合法 JSON"
+payload = json.loads(ok.stdout)
+assert payload == {"status": {"200": 2, "500": 1}, "top_ips": [["10.0.0.8", 2]]}
+print(ok.exit_code, payload)
+print(bad.exit_code, bad.stderr.strip())
+print(usage.exit_code, bool(usage.stderr))
 ```
 
-- `result.exit_code`:`0` 成功,非 0 失败(`2` = 用法错,如缺参数/文件不存在)。
-- `result.stdout`:合并后的标准输出。
-- **不用真起子进程**,快且能在 CI 跑。
+后两行应为 `1 日志不是合法 JSON`、`2 True`。只捕获 `JSONDecodeError`，避免把字段缺失误报成 JSON 语法错误。
 
-> 🟡 **Java 对比**:≈ Picocli 的 `CommandLine.execute(...)` + 抓 System.out,但 Python 这套开箱即用、不用 mock 静态流。
+> **Python 思路**：直接解析 `ok.stdout`，多一行欢迎语都会使测试失败。纯函数里状态码键是整数，排名项是元组；JSON 往返后键变字符串，元组变列表。断言读回的数据，不比较文本排版。
 
-⚠️ **JSON 往返坑**(测试里踩到):`json.dumps({200: 2})` 的 key 会变字符串 `"200"`(JSON 规范 key 只能是 string),`json.loads` 回来就是 `{"200": 2}`;tuple 也会变 list。**测试断言要按往返后的形态写**:
+## 自测
 
-```python
-payload = json.loads(result.stdout)
-assert payload["status"] == {"200": 2}        # 不是 {200: 2},key 变 str 了
-assert payload["top_ips"] == [["1.1.1.1", 2]] # 不是 [("1.1.1.1", 2)],tuple 变 list
-```
+**选做**：给例题增加 `--threshold`，默认 `500`，先筛选再做两项统计。同一输入传 `--threshold 500` 应只剩 `{"status":{"500":1},"top_ips":[["10.0.0.3",1]]}`；改为 `503` 应得到 `{"status":{},"top_ips":[]}`，两次都退出 `0`。
 
----
-
-## §25.9 Java 老手常踩的坑 ⚠️
-
-1. **Typer 单命令折叠**:只注册一个命令时,命令名被当程序名,不作子命令。要子命令形式加 `@app.callback()`(或再注册一个命令)。
-2. **混逻辑与渲染**:把 print 散在业务函数里,没法测。纯逻辑返回数据,渲染单独做。
-3. **忘 `console.print`**:Rich 对象(Table/Panel)构造后**不会自动显示**,要 `console.print(table)` 才渲染。
-4. **`add_row` 不解包**:`add_row(row)` 传一个 list → 整行变一个单元格,列数对不上。要 `add_row(*row)`。
-5. **CLI 输出用 print 不用 typer.echo**:`typer.echo` 处理管道/编码更稳,生产 CLI 用它。
-6. **不给 `--help` 文案**:Typer 自动生成 help,但你得在 `typer.Option(..., help="...")` 和函数 docstring 里写清楚,否则 help 是空的。
-
----
-
-## 📝 本章作业
-
-| 任务 | 知识点 | 难度 |
-|------|--------|------|
-| `summarize_status` | Counter 统计 | 🟢 |
-| `top_ips` | Counter.most_common | 🟢 |
-| `error_logs` | 列表推导过滤 | 🟢 |
-| `make_table` | Rich Table + * 解包 | 🟡 |
-| `make_summary_panel` | Rich Panel + 多组件 | 🟡 |
-| `analyze` 命令 | Typer Argument/Option + 串起来 | 🟡 |
-| `report` 命令 | 复用所有函数 + 第 2 子命令 | 🔴 |
-
-```bash
-uv run pytest 04_devops_scripts/ch25/test_ch25_assignment.py -v
-```
-
-跑起来看效果(可选):
-
-```bash
-uv run python 04_devops_scripts/ch25/ch25_assignment.py --help
-uv run python 04_devops_scripts/ch25/ch25_assignment.py analyze assets/mock_data/access_logs.json --top 3
-uv run python 04_devops_scripts/ch25/ch25_assignment.py analyze assets/mock_data/access_logs.json --format json
-uv run python 04_devops_scripts/ch25/ch25_assignment.py report  assets/mock_data/access_logs.json --threshold 500
-```
-
-全绿 = 掌握 Ch25。
-
----
-
-## ✅ 自测
-
-- [ ] 能说清 Typer 为什么是「类型注解驱动」(对比 Picocli)
-- [ ] 知道 Typer 单命令折叠坑 + callback 解法
-- [ ] 能说清为什么纯逻辑和渲染要分开
-- [ ] 会用 Rich Table(add_column / add_row(*row))和 Panel,知道要 console.print 才显示
-- [ ] 能解释 `report` 为什么一行纯逻辑都不用新写
-- [ ] 7 个作业全绿
-
-## 🎓 费曼挑战
-
-1. 「Typer 单命令折叠是什么坑?怎么让 analyze 成为正经子命令?」— 重读 §25.2
-2. 「为什么 make_table 只构造不打印?这对测试有什么好处?」— 重读 §25.4
-3. 「`json.dumps({200:2})` 再 `json.loads` 回来,键的类型怎么变了?」— 重读 §25.8
-4. 「Table 和 Panel 分别适合展示什么数据?」— 重读 §25.5
-
-## 🧠 记忆闪卡 → [`review.md`](./review.md)
-
----
-
-## ⏭️ 下一步:Ch26 定时任务与日志分析
-
-CLI 会写了,接下来学「**让脚本定时跑 + 日志异常检测**」——`schedule` 库(进程内定时)+ 按分钟聚合日志找 5xx 突增。监控告警的核心。
+[原作业](./ch25_assignment.py)（均为选练）：推荐 `make_table`（§25.4）、`analyze`（§25.6）、`report`（§25.7）。[展开原讲义](./full.md) · [复习卡](./review.md)

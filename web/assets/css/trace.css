@@ -1,0 +1,78 @@
+/* 代码顺序不变：准备数据、与图并排的关键语句、调用与打印。 */
+.trace-layout {
+  --active: #225899;
+  --wash: #e9f2fe;
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  grid-template-areas: "before before" "picture source" "after after";
+}
+.trace-layout pre, .trace-layout pre > code { display: contents; }
+.trace-part { min-width: 0; white-space: normal; padding-block: .875rem; align-self: center; }
+.trace-before { grid-area: before; border-bottom: 1px solid var(--line); padding-bottom: 0; }
+.trace-after { grid-area: after; border-top: 1px solid var(--line); padding-top: 0; }
+.trace-focus { grid-area: source; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+.trace-line {
+  position: relative;
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0 1rem 0 3.25rem;
+  min-height: 1.7em;
+}
+.trace-line::before { content: attr(data-line); color: #657469; position: absolute; left: 0; width: 2.35rem; text-align: right; user-select: none; }
+.trace-layout:not(.plain) .trace-line.active { background: #d9e9ff; }
+.trace-layout:not(.plain) .trace-line.active::before { color: #13396c; font-weight: 700; }
+.trace-focus .trace-line { text-indent: -2ch; padding-inline-start: calc(3.25rem + 2ch); }
+.trace-focus .trace-line::before { text-indent: 0; }
+.trace-layout.plain { display: block; padding-block: 1.25rem; }
+.trace-layout.plain .trace-part { display: block; padding: 0; border: 0; }
+.trace-layout.plain .trace { display: none; }
+.trace {
+  grid-area: picture;
+  margin: 0;
+  min-width: 0;
+  padding: 1rem 1.25rem 1.125rem;
+  font-size: .9375rem;
+  line-height: 1.6;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--line);
+}
+.trace:focus-visible { outline-offset: -2px; }
+.trace figcaption { display: flex; gap: .75rem; align-items: baseline; justify-content: space-between; font-size: 1.0625rem; }
+.trace-count { flex: none; color: var(--muted); font-size: .875rem; }
+.trace svg { display: block; width: 100%; max-width: 36rem; height: auto; margin: .625rem auto; }
+.trace svg text { fill: #273d39; font-size: 17px; text-anchor: middle; dominant-baseline: central; }
+.trace svg .strong { font-weight: 650; }
+.trace svg .minor { font-size: 16px; fill: #45584f; }
+.trace svg .note { text-anchor: start; }
+.trace svg .key { fill: #184c8d; font-weight: 650; }
+.trace .tile rect { stroke-width: 1.4; stroke: #99aaa4; fill: #f6f8f5; }
+.trace .tile[data-tone="active"] rect { stroke-width: 2.75; stroke: var(--active); fill: var(--wash); }
+.trace .tile[data-tone="data"] rect { stroke: #32716a; fill: #e1f2ef; }
+.trace .tile[data-tone="ok"] rect { stroke: #307249; fill: #e4f4e7; }
+.trace .tile[data-tone="warn"] rect { stroke: #996525; fill: #fef3d9; stroke-dasharray: 5 3; }
+.trace .tile[data-tone="fail"] rect { stroke: #ac4935; fill: #ffebe6; stroke-width: 2.4; }
+.trace .tile[data-tone="idle"] rect { fill: transparent; stroke: #a7b6ae; stroke-dasharray: 3 3; }
+.trace svg .guide { stroke: #adbbb6; fill: none; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.trace svg .pointer { fill: none; stroke: var(--active); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.trace svg .moving, .trace .tile { transition: transform .48s cubic-bezier(.22,.72,.18,1); }
+.trace .arrival { transition: transform .32s ease-out, opacity .18s ease-out; }
+.trace .tile rect, .trace .meter { transition: width .42s ease-out, fill .18s ease-out, stroke .18s ease-out; }
+.trace.trace-jump svg * { transition: none; }
+.trace input { width: 100%; display: block; height: 1.375rem; margin: 0; accent-color: var(--active); }
+.trace-controls { display: flex; gap: .375rem; align-items: center; flex-wrap: wrap; margin-block: .45rem .875rem; }
+.trace-controls button { min-height: 2.375rem; padding-inline: .625rem; background: var(--surface); border: 1px solid #c4cec5; color: var(--ink); }
+.trace-controls .trace-play { min-width: 4rem; border-color: #8aaccf; background: var(--wash); color: #13477e; font-weight: 600; }
+.trace-controls .trace-speed { margin-left: auto; min-width: 3.15rem; }
+.trace-controls .trace-reset { border-color: transparent; }
+.trace-controls button:hover:not(:disabled) { color: #123f76; background: #dcecff; border-color: var(--active); }
+.trace-note { border-top: 1px solid var(--line); padding-top: .75rem; }
+.trace-note strong { color: #164780; }
+.trace-note p { margin-top: .25rem; min-height: 4.8em; }
+@container (max-width: 49rem) {
+  .trace-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "before" "picture" "source" "after"; }
+  .trace { border-inline-end: none; border-bottom: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trace svg .moving, .trace .tile, .trace .tile rect, .trace .meter { transition: none; }
+}

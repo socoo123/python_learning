@@ -1,151 +1,41 @@
-# 🐍 Python 全栈精通 — 面向 Java 老手的实战学习路径
+# Python 工程手册
 
-> 15 年 Java 经验 → 一个月掌握 Python 的 Web 框架 / 运维脚本 / AI 框架 / LeetCode。
-> 不是从 hello world 开始,而是**对比 Java + 实战驱动 + 测试验证**。
+给有 Java 后端经验、需要用 Python 做 Web 和 AI 工程的人。五个模块、33 章。**压缩讲解，不缩知识面。** 先用表格判断选什么，再用一段代码核对自己对行为的理解。
 
-📖 **完整大纲请读 [SYLLABUS.md](./SYLLABUS.md)**（40 章 / 6 大模块）。
+[教材目录](SYLLABUS.md) · [浏览器手册](web/index.html) · [函数速查](web/modules/reference.html) · [实战 Lab](web/modules/labs.html)
 
----
+## 想试一段代码
 
-## 🎯 这是什么
+Mac 双击 `web/启动学习站.command`，或在仓库根目录运行：
 
-一个为你（15 年 Java 后端）量身定制的 Python 精通项目。核心理念：
-
-> **「测试通过 = 你掌握了」** —— 每个知识点都配一套作业和 pytest 测试用例,你写代码让测试全绿,就过关。
-
-我们**跳过** hello world / 基础语法 / 变量定义（你 15 年经验不需要）,**聚焦**你最关心的四件事：
-- ⭐ **Web 框架**（FastAPI，对比 Spring Boot）
-- ⭐ **运维脚本**（Python 相对 Java 的舒适区）
-- ⭐ **AI 框架**（LLM / RAG / Agent）
-- ⭐ **LeetCode**（Pythonic 刷题，3 行顶 Java 15 行）
-
----
-
-## 📂 目录结构
-
-```
-python_learning/
-├── README.md                   ← 你在这里（学习指南）
-├── SYLLABUS.md                 ← 详细大纲（40 章地图）
-├── pyproject.toml              ← 项目配置 + pytest 配置
-├── conftest.py                 ← 全局 pytest 工具（加载 mock 数据等）
-│
-├── 01_python_core/             ← M1：语言核心 (Ch01–07)
-├── 02_stdlib/                  ← M2：标准库 (Ch08–12)
-├── 03_web_framework/           ← M3：FastAPI (Ch13–22)
-│   ├── app/  tests/  mock_data/
-├── 04_devops_scripts/          ← M4：运维脚本 (Ch23–27)
-├── 05_ai_framework/            ← M5：AI 框架 (Ch28–33)
-├── 06_leetcode/                ← M6：LeetCode (Ch34–40)
-│
-├── assets/mock_data/           ← 共享 mock 数据（json）
-└── tests/                      ← 全局测试
-```
-
-每一章学到时,会在对应模块目录下生成:
-```
-ch{NN}/
-├── tutorial.md               ← 教程(费曼五步骨架)
-├── ch{NN}_assignment.py      ← 你的作业(函数签名已给,你填实现)
-├── test_ch{NN}_assignment.py ← 测试(pytest,全绿 = 掌握)
-├── review.md                 ← 本章闪卡 + 复习日程
-└── mock_data/*.json          ← 该章模拟数据
-```
-
----
-
-## 🚀 快速开始
-
-### 1. 搭环境（Ch01 会详细讲，这里先跑通）
 ```bash
-cd /Users/zy/ai_learn/python_learning
-
-# 用 uv 一键装好依赖（自动建 .venv，读 pyproject.toml + uv.lock）
-uv sync
-# 后续命令都用 uv run，无需手动 source activate
+python3 -m http.server 5188 --bind 127.0.0.1 --directory web
 ```
 
-### 2. 验证机制跑通
+打开 <http://127.0.0.1:5188>。精简版的纯 Python 示例可以修改、运行、停止、还原；涉及 Web 服务、系统能力或第三方依赖的示例看本机实测输出。双击 `web/index.html` 也能离线阅读和搜索，直接打开文件时只显示实测结果。
+
+## 按需要读，不靠清题库推进
+
+- **想查一个写法**：在速查页搜 `groupby`、`分组` 或 `超时`，比较作用和边界，点写法跳回对应表格行。
+- **想补一块知识**：进章节 `tutorial.md`，先读概念、速查和经典写法，再看一道完整例题。原来的逐节推导、Java 对照和坑点保存在同目录 `full.md`，章节页也有直达原文的小节索引。
+- **想知道自己是否看懂**：改一个输入，先预判输出。自测、原作业与[复习卡](REVIEW.md)均为选用。个人 `.py` 作业不被构建或实验命令覆盖。
+
+## 想交付一个工程改动
+
+准备 Python 3.11+ 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。四个项目任选一个，不要求按顺序做；首次运行会安装依赖，验收本身无需模型密钥。
+
+| 项目 | 你要解决的故障 | 项目标识 |
+|---|---|---|
+| [物流回调](labs/projects/shipping/brief.md) | 迟到的旧消息把已签收状态覆盖了 | `shipping` |
+| [考试服务](labs/projects/exam/brief.md) | 两个老师同时批改，或成绩提前暴露 | `exam` |
+| [带证据的知识库](labs/projects/evidence/brief.md) | 找错版本、串租户、引用并不存在的证据 | `evidence` |
+| [有审批的 Agent](labs/projects/approval/brief.md) | 批准的动作被改写，重启后重复执行 | `approval` |
+
 ```bash
-uv run pytest -v
+uv run python -m labs.workshop start shipping
+uv run python -m labs.workshop check shipping
 ```
-看到绿条（passed）就说明测试基础设施 OK。
 
-### 3. 开始学习
-Ch01–Ch12 的五件套已就位（M1 语言核心 + M2 标准库），直接打开对应章节的 `tutorial.md` 开始。后续章节你说「**学 ChXX**」，我在对应模块目录生成该章的教程+作业+测试。你读完教程 → 写作业 → `uv run pytest` 跑绿 → 进入下一章。
+`start` 创建个人文件 `labs/work/shipping.py`，不会覆盖已有实现。`check` 第一次有失败是要你接手的需求。修好后再用 `uv run python -m labs.workshop reference shipping` 比较参考版。**`labs/work/` 默认不纳入 Git；需要长期保存时请另行备份。**
 
----
-
-## 🔄 学习工作流
-
-**章间(宏观)**:你说「学 ChXX」→ 我生成五件套 → 你按「费曼五步」学完一整章 → 全绿 + 费曼讲清 → 下一章。
-
-**章内(微观)**:见下方「费曼五步循环」表。
-
-**随时可以**：
-- 「讲得更细」—— 我展开某个知识点
-- 「加练习题」—— 多给几道同类型作业
-- 「这个 Java 里怎么写的」—— 我给 Java 对照
-- 「这章太简单跳过」—— 直接进下一章
-
----
-
-## 🧠 学习方法:费曼五步循环(基于《Ultralearning》)
-
-> 你的计划已命中 Ultralearning 的「提取 + 反馈 + 直接性」(pytest + 实战),但 **测试通过 ≠ 真懂**。
-> 加上下面这步,让碎片化学习也能真正留下东西。
-
-**宏观**:你说「学 ChXX」→ 我生成五件套 → 你按五步学 → 全绿 + 费曼讲清 → 下一章
-
-**微观(每章内部,约 40-60 分钟)**:
-
-| 步 | 动作 | 对应原则 | 时长 |
-|----|------|----------|------|
-| ① 预览猜 | 看标题,猜「这和 Java 哪里不同」 | 元学习 | 30秒 |
-| ② 先动手 | 先看作业试着写,卡住才读教程 | 直接性 | — |
-| ③ 提取+反馈 | 合上教程凭记忆写 → `pytest` 红绿 | 提取·反馈 | 核心 |
-| ④ **费曼** | 用一句话向「Java 同事」解释本章核心 | 直觉 | 2分钟 |
-| ⑤ **存闪卡** | 记 1 张卡到 [`REVIEW.md`](./REVIEW.md),标 1/3/7 天复习 | 记忆留存 | 1分钟 |
-
-> ③ 你已经在做。**④⑤ 是关键补丁**——防止「测试绿了但两周后全忘」。每章 `tutorial.md` 有费曼题、`review.md` 有闪卡。
-
----
-
-## 🟢🟡🔴 Java 老手阅读标记
-
-教程正文里用这三色帮你跳读：
-
-| 标记 | 含义 | 处理 |
-|------|------|------|
-| 🟢 | Java 老手秒懂（和 Java 几乎一样） | 扫一眼 |
-| 🟡 | 注意差异（名字像但行为不同） | 仔细看 |
-| 🔴 | Python 特有（Java 完全没有） | **重点学** |
-
----
-
-## 📅 30 天节奏建议
-
-| 周 | 内容 | 章节 |
-|----|------|------|
-| 第 1 周 | 语言核心（打地基） | Ch01–07 |
-| 第 2 周 | 标准库 + Web 前半 | Ch08–17 |
-| 第 3 周 | 异步/DB/运维 | Ch18–27 |
-| 第 4 周 | AI + LeetCode | Ch28–40 |
-
----
-
-## ❓ 为什么选 FastAPI 而不是 Django/Flask
-
-| | FastAPI | Flask | Django |
-|---|---|---|---|
-| 类型注解 | ✅ 原生（Java 老手爽） | ❌ | 部分 |
-| 异步 | ✅ 原生 | ⚠️ | 部分 |
-| 学习曲线 | 中 | 低 | 高 |
-| 自动文档 | ✅ | 需插件 | 需配置 |
-| 2024+ 新项目 | **首选** | 经典 | 大而全 |
-
-→ 本课程**以 FastAPI 为主**（Ch14–21），Flask/Django 在 Ch22 对比介绍。你掌握了 FastAPI,Flask/Django 迁移成本很低。
-
----
-
-**👉 准备好了就说「我要学 Ch01」,我们开始！**
+想先读现有服务再动手，用 `uv run python -m labs.demo`，再看[订单导读](labs/ch01.md)。默认用离线规则，不假装在调用模型。`uv run pytest` 验收参考项目和基础设施；个人版用 `check`，原章节作业按路径单独运行。

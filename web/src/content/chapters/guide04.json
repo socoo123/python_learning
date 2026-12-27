@@ -1,0 +1,21 @@
+{
+  "id": "guide04",
+  "num": "04",
+  "title": "把工单权限和订单权限分开",
+  "tutorialMd": "Alice 看不到 Bob 的工单，却能给自己创建一张写着 Bob 订单号的工单。只检查一次归属，Agent 就可能替她读出不该看到的信息。\n\n![工单归属和订单归属独立检查。拥有一张写着 B200 的工单，不等于有权读取 B200。](../web/assets/diagrams/guide04.svg)\n\n## 跟一次查询走\n\n`labs/api.py` 的 `get_ticket` 使用 `WHERE id = ? AND owner = ?`。读不到就返回 404，不向调用方区分“别人拥有”和“不存在”。通过第一关后，`suggest_ticket` 把当前身份和已读取的工单传给 `suggest`。\n\n```python\nfrom labs.agent import lookup_order\n\nuser = \"alice\"\nassert lookup_order(user, \"B200\") is None\nassert lookup_order(user, \"C300\") is None\n```\n\n第二关在 `labs/agent.py` 的工具里。身份不是模型参数，订单号也不能来自模型临时拼出的字符串。把这条约束放进工具，即使将来新增 CLI 调用方也不依赖某条路由的检查。\n\n## 亲手换一次身份\n\n启动 Lab 02 的本地服务后，把下面的片段粘进 `uv run python`。先创建 Alice 的工单，再以 Bob 身份读取同一个资源。\n\n```python\nimport httpx\n\nwith httpx.Client(base_url=\"http://127.0.0.1:8000\", trust_env=False) as c:\n    headers = {\"X-User\": \"alice\", \"Idempotency-Key\": \"scope-01\"}\n    body = {\"order_id\": \"B200\", \"question\": \"查物流\"}\n    r = c.post(\"/tickets\", headers=headers, json=body).raise_for_status()\n    path = f\"/tickets/{r.json()['id']}\"\n    print(c.get(path, headers={\"X-User\": \"bob\"}).status_code)\n    print(c.post(f\"{path}/suggest\", headers=headers).json())\n```\n\n第一行输出 404；第二行是 `handoff`，不含 B200 的状态。**本机 `X-User` 可以任意填写**，这里只测授权逻辑。部署前必须从可信认证结果取身份，不能直接信这个头。\n\n> **Python 思路**：`with httpx.Client(...)` 让多次调用复用连接，退出就释放。`raise_for_status()` 用在必须成功的步骤；有意测 404 时应先看状态码。\n\n## 把反例留给下一次改动\n\n不启动服务也能独立跑同一组边界：\n\n```bash\nuv run pytest labs/test_api.py -k 'user_isolation or suggest or foreign_order'\n```\n\n**给 AI 的任务**：比较 Bob 读取 Alice 工单与读取不存在工单的响应，检查状态码和响应体；再确认建议接口也遵守同一规则。请指出证据在哪个测试，不要只报告“权限已实现”。",
+  "toc": [
+    {
+      "id": "sec-1",
+      "heading": "跟一次查询走"
+    },
+    {
+      "id": "sec-2",
+      "heading": "亲手换一次身份"
+    },
+    {
+      "id": "sec-3",
+      "heading": "把反例留给下一次改动"
+    }
+  ],
+  "reviewMd": "404 表示当前身份看不到这张工单；200 加 `handoff` 表示读取了本人工单，但没有足够证据回答。两者不能合并成“查单失败”。模型没有权限扩大任一层的读取范围。"
+}

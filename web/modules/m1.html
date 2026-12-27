@@ -1,54 +1,39 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="parchment">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Python 语言核心 — Python 全栈学习</title>
-    <link rel="stylesheet" href="../assets/css/style.css" />
-    <script>
-      try {
-        var t = localStorage.getItem("py-theme");
-        document.documentElement.setAttribute("data-theme", t === "dracula" ? "dracula" : "parchment");
-        var z = parseFloat(localStorage.getItem("py-learn:ui-zoom:v1") || "");
-        if (z >= 0.75 && z <= 1.75) document.documentElement.style.zoom = String(z);
-      } catch (e) {
-        document.documentElement.setAttribute("data-theme", "parchment");
-      }
-    </script>
-
-  </head>
-  <body>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a class="brand" href="../index.html"><span class="brand-logo">🐍</span><span>Python 全栈学习</span></a>
-        <div data-header-progress></div>
-        <nav class="topnav">
-          <a class="nav-link" href="../index.html">课程地图</a>
-          <a class="nav-link" href="https://docs.python.org/3/" target="_blank" rel="noreferrer">Python 文档 ↗</a>
-          <div class="theme-toggle" data-theme-toggle role="group" aria-label="主题切换">
-            <button type="button" data-theme-value="parchment" title="护眼米色" aria-pressed="false">☀️<span class="tt-text">护眼</span></button>
-            <button type="button" data-theme-value="dracula" title="德古拉深色" aria-pressed="false">🌙<span class="tt-text">德古拉</span></button>
-          </div>
-          <div class="zoom-control" role="group" aria-label="界面缩放">
-            <button type="button" data-zoom="out" title="缩小 (⌘− / 触控板捏合)" aria-label="缩小界面">−</button>
-            <button type="button" data-zoom="reset" data-zoom-label title="重置 (⌘0)" aria-label="重置缩放">100%</button>
-            <button type="button" data-zoom="in" title="放大 (⌘+ / 触控板张开)" aria-label="放大界面">+</button>
-          </div>
-        </nav>
-      </div>
-    </header>
-
-    <main class="wrap">
-      <div id="page-root" data-module-id="m1"></div>
-    </main>
-
-    <footer class="site-footer">Python 全栈学习 · 教程只读 · 作业在仓库里写</footer>
-
-    <script>window.SITE_ROOT = "../";</script>
-    <script src="../assets/js/data.js"></script>
-    <script src="../assets/js/dom.js"></script>
-    <script src="../assets/js/learner-state.js"></script>
-    <script src="../assets/js/app-common.js"></script>
-    <script src="../assets/js/module.js"></script>
-  </body>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="only light">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python 语言核心 — Python 工程手册</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script>try {
+    const z = Number(localStorage.getItem("py-learn:ui-zoom:v1"));
+    if (z >= .75 && z <= 1.75) document.documentElement.style.zoom = String(z);
+  } catch (e) {}</script>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="../index.html">Python 工程手册</a>
+    <div data-header-progress></div>
+    <nav class="topnav" aria-label="主导航">
+      <a class="nav-link" aria-current="page" href="../index.html">教材</a>
+      <a class="nav-link" href="../modules/reference.html">函数速查</a>
+      <a class="nav-link" href="../modules/labs.html">实战 Lab</a>
+    </nav>
+    <div class="zoom-control" role="group" aria-label="界面缩放">
+      <button type="button" data-zoom="out" aria-label="缩小界面">−</button>
+      <button type="button" data-zoom="reset" data-zoom-label aria-label="重置缩放">100%</button>
+      <button type="button" data-zoom="in" aria-label="放大界面">+</button>
+    </div>
+  </div></header>
+  <main class="wrap" id="page-root" data-module-id="m1"></main>
+  <footer class="site-footer">进度保存在本机浏览器。<a href="https://docs.python.org/zh-cn/3/" target="_blank" rel="noreferrer">Python 官方文档</a></footer>
+  <script>window.SITE_ROOT = "../";</script>
+  
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/dom.js"></script>
+  <script src="../assets/js/learner-state.js"></script>
+  <script src="../assets/js/app-common.js"></script>
+  <script src="../assets/js/module.js"></script>
+</body>
 </html>

@@ -1,0 +1,19 @@
+# FastAPI 用同一个 ProductCreate 注解校验请求并生成接口文档，只有校验通过才会执行创建商品的端点。
+...@styles/handbook
+vars: {d2-config: {layout-engine: dagre}}
+direction: down
+
+contract: "类型注解 p: ProductCreate" {class: secondary_service; width: 282; height: 60}
+docs: "OpenAPI 文档\n在 /docs 查看字段约束" {class: secondary_service; width: 282; height: 72}
+request: "POST /products" {class: primary_service; width: 324; height: 60}
+parse: "Pydantic 解析 JSON\n按 Field 约束校验各字段" {class: primary_service; width: 324; height: 72}
+endpoint: "执行 create_product(p)\n调用 build_and_store(p)" {class: primary_service; width: 324; height: 72}
+response: "201 · 返回 JSON" {class: success; width: 324; height: 56}
+invalid: "422 · 不执行端点\n例如 price 不大于 0" {class: failure; width: 282; height: 72}
+
+contract -> docs: 生成 {class: secondary_edge}
+contract -> parse: 指定模型 {class: secondary_edge}
+request -> parse: 读取请求体 {class: primary_edge}
+parse -> endpoint: 通过，传入模型实例 {class: primary_edge}
+endpoint -> response: 序列化返回值 {class: primary_edge}
+parse -> invalid: 校验失败 {class: fallback_edge}

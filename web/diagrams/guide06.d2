@@ -1,0 +1,15 @@
+# 查到订单不等于已经回答。还要再做一次决策；用完预算或遭遇故障时由程序转人工。
+...@styles/handbook
+
+direction: down
+
+budget: "检查剩余预算" {class: secondary_service}
+decide: "决策并校验动作" {class: primary_service}
+finish: "回答 · answer" {class: success}
+fail: "转人工 · handoff" {class: warning}
+
+budget -> decide: "尚有额度" {class: primary_edge}
+decide -> budget: "查到状态" {class: secondary_edge}
+decide -> finish: "有证据且回答" {class: primary_edge}
+decide -> fail: "无权或异常" {class: fallback_edge}
+budget -> fail: "耗尽" {class: fallback_edge}

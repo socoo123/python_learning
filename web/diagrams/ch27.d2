@@ -1,0 +1,34 @@
+# 数据库拒连会让巡检报告判为异常；Webhook 返回 503 则表示通知失败，下次故障仍可重试。
+...@styles/handbook
+
+vars: {d2-config: {layout-engine: dagre}}
+grid-columns: 1
+grid-gap: 10
+
+inspection: 1 · 每 5 分钟巡检一次，保存带有各项明细的报告 {
+  class: boundary
+  direction: right
+
+  config: "读取环境变量\n阈值、端口、地址" {class: secondary_service; width: 188; height: 60}
+  sample: "采集水位与端口\ndb:5432 拒连" {class: primary_service; width: 182; height: 60}
+  report: "保留 checks\noverall_ok = False" {class: primary_service; width: 206; height: 60}
+  config -> sample: 采样 {class: primary_edge}
+  sample -> report: all() {class: primary_edge}
+}
+
+notification: 2 · 按目标降噪，送达后静默至恢复 {
+  class: boundary
+  direction: right
+
+  eligible: "异常且\n有地址？" {class: decision; width: 158; height: 102}
+  unmuted: "连败 ≥ 2 次\n且未静默？" {class: decision; width: 194; height: 102}
+  log: 记录 webhook_sent {
+    class: boundary
+    send: "503：False\n204：True" {class: primary_service; width: 152; height: 68}
+    skip: 未发：None {class: secondary_service; width: 152; height: 42}
+  }
+  eligible -> unmuted: 是 {class: primary_edge}
+  unmuted -> log.send: 是，POST {class: primary_edge}
+  eligible -> log.skip: 否 {class: secondary_edge}
+  unmuted -> log.skip: 否，抑制 {class: secondary_edge}
+}

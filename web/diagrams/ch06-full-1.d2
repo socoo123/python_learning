@@ -1,0 +1,24 @@
+# 进入时 __enter__ 把计时器交给 t，退出时 __exit__ 总会记录耗时；发生异常时，返回 False 让异常继续向外传播。
+...@styles/handbook
+vars: {
+  d2-config: {
+    layout-engine: dagre
+  }
+}
+
+direction: down
+
+enter: "with Timer() as t\n__enter__() 记下开始时间并返回 self" {class: primary_service; height: 76}
+body: "data = parse_log_file(\"nginx_logs.txt\")" {class: secondary_service; height: 54}
+normal_exit: "__exit__(None, None, None)\n计算 t.elapsed" {class: primary_service; height: 76}
+error_exit: "__exit__(exc_type, exc_val, exc_tb)\n计算 t.elapsed" {class: primary_service; height: 76}
+resume: "继续执行，打印 t.elapsed" {class: success; height: 58}
+propagate: "异常继续向外传播" {class: failure; height: 58}
+suppress: "吞掉异常，继续执行" {class: warning; height: 58}
+
+enter -> body: 绑定给 t {class: primary_edge}
+body -> normal_exit: 正常结束 {class: primary_edge}
+body -> error_exit: 抛出异常 {class: fallback_edge}
+normal_exit -> resume: return False {class: primary_edge}
+error_exit -> propagate: return False {class: primary_edge}
+error_exit -> suppress: 若改为 return True {class: fallback_edge}

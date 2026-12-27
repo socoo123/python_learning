@@ -1,0 +1,21 @@
+# 401 和 403 都不会打开数据源；管理员查第 7 批得到 2 单共 350 分，查第 8 批遇到 404，两次都会关闭数据源。
+...@styles/handbook
+
+vars: {d2-config: {layout-engine: dagre}}
+direction: down
+
+access: "current_user 校验 X-Token\n通过后，require_admin 检查角色" {class: primary_service; width: 352; height: 72}
+forbidden: "403 无权限\n不打开数据源" {class: failure; width: 206; height: 72}
+open_rows: "rows() 打开订单 CSV\nyield DictReader(source)" {class: primary_service; width: 260; height: 72}
+unauthorized: "401 未认证\n不打开数据源" {class: failure; width: 206; height: 72}
+missing: stats(8, data) 抛出 404 {class: failure; width: 244; height: 48}
+report: stats(7, data) 返回 2 单共 350 分 {class: success; width: 298; height: 48}
+cleanup: "finally: source.close()" {class: primary_service; width: 252; height: 48}
+
+access -> forbidden: a · 普通用户 {class: fallback_edge}
+access -> open_rows: m · 管理员 {class: primary_edge}
+access -> unauthorized: 令牌缺失或无效 {class: fallback_edge}
+open_rows -> missing: 第 8 批 {class: secondary_edge}
+open_rows -> report: 第 7 批 {class: primary_edge}
+missing -> cleanup: 异常退出 {class: fallback_edge}
+report -> cleanup: 正常退出 {class: primary_edge}

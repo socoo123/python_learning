@@ -1,0 +1,13 @@
+# 以一份已交答卷为例：先保存的成绩生效，第二次提交不能覆盖第一次批改。
+...@styles/handbook
+
+direction: right
+
+paper: "全场已结束\ns1 待批" {class: secondary_service}
+save: "批改时检查\n仍是待批卷吗？" {class: primary_service}
+one: "t1 保存成功\n200" {class: success}
+two: "t2 再次保存\n409" {class: failure}
+
+paper -> save: "两人抢批" {class: primary_edge}
+save -> one: "首先写入" {class: primary_edge}
+save -> two: "已有成绩" {class: fallback_edge}

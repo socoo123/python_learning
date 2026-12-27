@@ -1,0 +1,13 @@
+# to_text 把提示对象转成字符串“Q:你好”，FakeModel 再加上“A:”前缀，解析器原样返回“A:Q:你好”。
+...@styles/handbook
+
+direction: right
+
+call: "chain.invoke({\"q\": \"你好\"})" {class: annotation; near: top-center}
+
+prompt: "PromptTemplate\nQ:{q}\n输出提示对象" {class: secondary_service; width: 176; height: 110}
+to_text: "to_text\nv.to_string()\n\"Q:你好\"" {class: primary_service; width: 158; height: 110}
+fake_model: "FakeModel\n加前缀 A:\n\"A:Q:你好\"" {class: secondary_service; width: 140; height: 110}
+parser: "StrOutputParser\n原样返回 str\n\"A:Q:你好\"" {class: success; width: 176; height: 110}
+
+prompt -> to_text -> fake_model -> parser: {class: primary_edge}

@@ -1,0 +1,34 @@
+# alert_on_spikes 把 5xx 按分钟计数，再筛出次数达到阈值的分钟；本例只有 10:00 生成告警字典，最后由 format_report 转成文本。
+...@styles/handbook
+
+grid-columns: 1
+grid-gap: 8
+
+source: "1 · 定时检查日志流" {
+  class: boundary
+  direction: right
+  job: "schedule_job\n注册检查函数" {class: secondary_service; width: 234; height: 60}
+  logs: "到期读 server.log\n逐行解析新增日志" {class: secondary_service; width: 202; height: 60}
+  parse: "extract_ts_status\n提取时间戳和状态码" {class: secondary_service; width: 222; height: 60}
+  job -> logs: {class: secondary_edge}
+  logs -> parse: {class: primary_edge}
+}
+
+assemble: "2 · alert_on_spikes(lines, threshold=3)" {
+  class: boundary
+  direction: right
+  count: "count_5xx_per_minute\n10:00 × 5 · 10:01 × 1" {class: primary_service; width: 234; height: 66}
+  filter: "find_spike_minutes\n次数 ≥ 3：仅 10:00" {class: primary_service; width: 202; height: 66}
+  alert: "build_alert_message\n取回 counts[m] = 5" {class: primary_service; width: 222; height: 66}
+  count -> filter -> alert: {class: primary_edge}
+}
+
+output: "3 · 把告警列表转成文本" {
+  class: boundary
+  direction: right
+  alerts: "列表中有 1 条告警字典\ncount=5 · warning" {class: secondary_service; width: 234; height: 60}
+  report: "format_report\n每条告警占一行" {class: secondary_service; width: 202; height: 60}
+  text: "5xx 告警报告\n10:00  5xx=5（阈值 3）" {class: secondary_service; width: 222; height: 60}
+  alerts -> report: {class: primary_edge}
+  report -> text: {class: secondary_edge}
+}

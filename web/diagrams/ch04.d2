@@ -1,0 +1,26 @@
+# 两次调用 shipping("本地") 都返回 0，但只有第一次未命中缓存，原函数只执行一次。
+...@styles/handbook
+
+grid-columns: 1
+grid-gap: 18
+
+definition: 定义时 · @remember 只包装一次 {
+  class: boundary
+  direction: right
+  take: "remember(shipping)\n用 fn 保存原函数" {class: secondary_service; width: 195}
+  wrap: "创建 wrapper\n保存 fn 与空缓存" {class: primary_service; width: 180}
+  bind: "名字 shipping\n改指向 wrapper" {class: secondary_service; width: 165}
+  take -> wrap: {class: primary_edge}
+  wrap -> bind: 返回 {class: primary_edge}
+}
+
+calls: "两次调用 shipping(\"本地\") · wrapper 收到 args = ('本地',)" {
+  class: boundary
+  direction: right
+  lookup: "args in\ncache?" {class: decision; width: 150}
+  miss: "未命中计数加 1\ncache[args] = fn(*args)" {class: secondary_service; width: 222}
+  result: "返回 cache[args]\n值为 0" {class: success; width: 165}
+  lookup -> miss: 首次未命中 {class: secondary_edge}
+  miss -> result: {class: secondary_edge}
+  lookup -> result: 再次命中 {class: primary_edge}
+}

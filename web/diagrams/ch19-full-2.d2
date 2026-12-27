@@ -1,0 +1,18 @@
+# 先校验用户、商品和库存，再把扣库存与写订单放在同一事务中，最后只调用一次 db.commit()。
+...@styles/handbook
+direction: down
+
+validate: "下单前校验用户、商品和库存" {class: secondary_service; height: 54}
+reserve: "扣库存：待执行 UPDATE" {class: primary_service; height: 54}
+insert: "db.add(order)：待执行 INSERT" {class: primary_service; height: 54}
+commit: "只调用一次 db.commit()\n库存与订单一起落库" {class: success; height: 68}
+reject: "用户或商品不存在：404\n库存不足：400" {class: warning; height: 68}
+close: "请求结束关闭 Session\n丢弃未提交的改动" {class: secondary_service; height: 68}
+early_commit: "禁止单独提交扣库存操作\n否则写单失败也会少货" {class: failure; height: 68}
+
+validate -> reserve: 通过 {class: primary_edge}
+reserve -> insert: {class: primary_edge}
+insert -> commit: {class: primary_edge}
+reserve -> early_commit: 反例 {class: fallback_edge}
+validate -> reject: 抛出 HTTPException {class: fallback_edge}
+reject -> close: {class: secondary_edge}

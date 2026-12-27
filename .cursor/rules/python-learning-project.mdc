@@ -1,71 +1,11 @@
 ---
-description: Python 全栈学习项目 + Web 交互站的全局记忆（是什么、怎么做、当前进度）
+description: Python 工程手册的教材、Web 站点与本地实验约定
 alwaysApply: true
 ---
 
-# python-learning-project
+# Python 工程手册
 
-## 这是什么
-
-面向 **15 年 Java 后端** 的 Python 全栈精通项目（约 30 天 / 40 章 / 6 模块）。核心理念：**「测试通过 = 掌握」**，跳过 hello world，对比 Java + 实战 + pytest。
-
-| 模块 | 目录 | 章节 | 状态 |
-|------|------|------|------|
-| M1 语言核心 | `01_python_core/` | Ch01–07 | 五件套已生成 |
-| M2 标准库 | `02_stdlib/` | Ch08–12 | 五件套已生成 |
-| M3 FastAPI ⭐ | `03_web_framework/` | Ch13–22 | 五件套已生成 |
-| M4 运维脚本 | `04_devops_scripts/` | Ch23–27 | 五件套已生成 |
-| M5 AI 框架 ⭐ | `05_ai_framework/` | Ch28–33 | 五件套已生成 |
-| M6 LeetCode | `06_leetcode/` | Ch34–40 | 五件套已生成 |
-
-权威文档：`SYLLABUS.md`（大纲）、`README.md`（学习指南）、`CLAUDE.md`（A=课程 / B=Web 蓝图）、`REVIEW.md`（闪卡索引）、`OPTIMIZATION_PLAN.md`（内容优化计划：用户说「重新优化 chNN」时**必读**，按其 SOP 重写该章 tutorial/作业/测试/review 并重烘焙 web）、`DIAGRAM_PLAN.md`（教材加图：用户说「第一批 / 第二批 / 下一批 / 加图 batch N」时**必读**。内容批硬限制：**最多 4 个 Task agent 并行，每个 agent 只改一章 tutorial.md**；超 4 章分波。Batch 0 渲染由父会话做）。
-
-## 学习者画像
-
-- 熟悉 Spring / 集合 / java.time / OOP / 并发；要 **Java 对比**，不要从零教语法。
-- 教程用 🟢 秒懂 / 🟡 注意差异 / 🔴 Python 特有 跳读标记。
-- 作业主模式：「web 调用 + mock json 解析 + pytest 验证」。
-- 质量铁律（见 tutorial-coverage）：**作业用到的每个知识点 tutorial 必须有专节讲透**；有「作业↔知识点对应表」；不得超纲。
-
-## 课程五件套（源文件，本地 uv 工作流）
-
-```
-ch{NN}/tutorial.md + ch{NN}_assignment.py(... 骨架) + test_ch{NN}_assignment.py + review.md + mock
-```
-
-生成流程：完整实现 → pytest 全绿 → 擦成 `...` → 写 tutorial/review。跑测：`uv run pytest <path> -v`。extras 互斥：`uv sync --extra web|devops|ai`。
-
-## Web 子项目（`web/`）
-
-**目标**：可上 GitHub Pages 的预渲染静态站；模块→章节→**只读教程**。作业不在网页里做，继续走仓库五件套 + `uv run pytest`。
-
-| 点 | 约定 |
-|----|------|
-| 技术 | 预渲染 HTML + 少量经典脚本；护眼米色 / 德古拉；本地端口 **5188**。没有 Vite / React |
-| 可移植 | `web/index.html` + `modules/` + `chapters/` + `assets/` 用相对路径，Pages 直接托管。内容 JSON 在 `web/src/content/` |
-| 内容管线 | `build-curriculum.ts` **只读**源仓库 → JSON；`render-pages.ts` → HTML。`bun run build:content` 两步都跑。**绝不改**课程 `.md/.py` |
-| 布局 | 教程 Markdown → 本地作业路径/pytest 命令 → 闪卡 |
-| 作业 | **禁止**网页编辑器 / Pyodide / 交错式小练习。实现写在 `chNN_assignment.py` |
-| 部署 | `.github/workflows/pages.yml` 发布静态文件。仓库 Pages Source 选 GitHub Actions |
-
-### Web 当前进度（2026-09-26）
-
-- 课程页是**只读教程**；网页不写作业、不跑 Pyodide。
-- **40 章**已生成静态页；**M1–M6 均 `available=true`**。
-- 改源后跑 `bun run build:content`，提交 `src/content/` 和生成的 HTML。
-- 学习进度：章节页勾选「已学完」，存在浏览器 localStorage。
-
-### 关键命令
-
-```bash
-cd web && python3 -m http.server 5188   # 或双击 启动学习站.command
-bun run build:content                   # 源 → JSON → 静态 HTML
-bun run render                          # 只重刷 HTML
-```
-
-## 操作红线
-
-1. 实施 Web 时**只动 `web/`**；烘焙脚本只读源课程。
-2. 不替代本地五件套+uv 工作流；Local 章仍走本地。
-3. 用户未要求时不 commit；不改 git config。
-4. 写教程/作业必须遵守「作业↔知识点对应表 + 不超纲」。
+- 遵循根目录 `CLAUDE.md` 的项目约定。教材范围看 `SYLLABUS.md`，实验入口看 `README.md`，构建和发布看 `web/README.md`。
+- 教材面向有 Java 后端经验的工程师。精简讲解和练习，不删知识点。作业用到的知识应能在对应章节查到。
+- Web 实现只改 `web/`，全站只用浅色背景。构建脚本只读教材；只有兼容的短例可在浏览器 Worker 中运行。
+- 不覆盖个人作业或 `labs/work/`。未经用户要求不提交，不改 Git 配置。

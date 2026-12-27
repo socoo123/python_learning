@@ -1,0 +1,15 @@
+# 按条件扣库存后，只有更新一行才写单；第二次写入单号 A 失败，事务回滚把库存从 0 恢复到 1。
+...@styles/handbook
+vars: {d2-config: {layout-engine: dagre}}
+direction: down
+
+reserve: "UPDATE 条件扣减库存\nstock >= qty" {class: primary_service; height: 76}
+insert: "db.add(Order(...))\n退出 with 时写单" {class: primary_service; height: 76}
+commit: "① A 买 2：成功\n一起提交，库存 3 → 1" {class: success; height: 76}
+rollback: "② A 买 1：写单失败\n回滚，库存 1 → 0 → 1" {class: failure; height: 76}
+reject: "③ B 买 2：库存不足\n不写单，库存仍为 1" {class: warning; height: 76}
+
+reserve -> reject: rowcount = 0 {class: fallback_edge}
+reserve -> insert: rowcount = 1 {class: primary_edge}
+insert -> rollback: 单号重复 {class: fallback_edge}
+insert -> commit: 插入成功 {class: primary_edge}

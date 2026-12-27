@@ -1,0 +1,21 @@
+{
+  "id": "guide06",
+  "num": "06",
+  "title": "给决策循环设上限",
+  "tutorialMd": "模型反复要求查询同一笔订单。工具是只读的，但每次调用都消耗时间和额度。你会在哪里让它停下来？\n\n![查到订单不等于已经回答。还要再做一次决策；用完预算或遭遇故障时由程序转人工。](../web/assets/diagrams/guide06.svg)\n\n## 把正常流程压到一步\n\n在 `uv run python` 中运行：\n\n```python\nfrom labs.agent import suggest\n\nfor limit in (0, 1, 2):\n    result = suggest(\"alice\", \"A100\", \"查物流\", max_steps=limit)\n    print(limit, result.steps)\n```\n\n| 决策预算 | 动作轨迹 | 为什么 |\n|---|---|---|\n| 0 | `handoff` | 未调用策略 |\n| 1 | `lookup_order → handoff` | 有了证据，但没有下一次决策机会 |\n| 2 | `lookup_order → answer` | 完成查询和答复 |\n\n`steps` 包括程序的兜底动作，所以长度不一定等于模型请求次数。将它直接乘以调用单价会算错账。\n\n## 换一个永远不停止的策略\n\n```python\nfrom labs.agent import suggest\n\ndef loop(question, status):\n    return '{\"action\":\"lookup_order\"}'\n\nprint(suggest(\"alice\", \"A100\", \"查物流\", decide=loop).steps)\n```\n\n默认最多 3 轮决策。预期出现 3 次 `lookup_order`，最后是 `handoff`，没有第四次查单。`labs/agent.py` 用 `for _ in range(max_steps)` 约束上限，失败和预算耗尽共用一个退出点。\n\n> **Python 思路**：函数签名中单独的 `*` 之后只能传关键字参数。`max_steps=1` 比末尾一个裸 `1` 更容易评审。`steps` 在每次调用内部创建，不要把可变列表写成默认参数。\n\n## 模拟上游故障\n\n```bash\nuv run pytest labs/test_agent.py -k 'budget or faults or missing_key'\n```\n\n测试模拟超时、限流、空结果、截断、拒答和非法 JSON。适配器把请求故障转成 `DecisionError`，结构校验失败产生 `ValidationError`。`suggest` 只捕获这两类错误，转人工时不回显上游原文。当前轨迹不含故障原因；上线前要把正常转人工和供应商故障分开计数。\n\n**给 AI 的任务**：要求它为预算 0 写一个测试，用一个被调用就会失败的决策函数，证明没有付费调用。不要把 `except Exception` 当作容错方案；代码错误应该在测试中暴露。",
+  "toc": [
+    {
+      "id": "sec-1",
+      "heading": "把正常流程压到一步"
+    },
+    {
+      "id": "sec-2",
+      "heading": "换一个永远不停止的策略"
+    },
+    {
+      "id": "sec-3",
+      "heading": "模拟上游故障"
+    }
+  ],
+  "reviewMd": "限制步数只限制决策次数，不限制每一步要等多久。真实服务还要设请求截止时间、限制并发，决定剩余时间是否足够再启动一次调用。对写操作，重试前还要确认幂等性；本实验没有给 Agent 任何写权限。"
+}

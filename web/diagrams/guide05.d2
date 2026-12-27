@@ -1,0 +1,17 @@
+# 决策器只能建议动作。查单后带着观察值重新决策，有证据才可以回答。
+...@styles/handbook
+
+direction: right
+vars: {d2-config: {layout-engine: tala}}
+
+decide: "问题与观察值\n交给 decide" {class: secondary_service}
+validate: "Action 校验" {class: primary_service}
+tool: "只读查单" {class: secondary_service}
+reply: "程序核对后回答" {class: success}
+reject: "转人工" {class: warning}
+
+decide -> validate: "候选动作" {class: primary_edge}
+validate -> tool: "查单" {class: primary_edge}
+tool -> decide: "返回订单状态" {class: secondary_edge}
+validate -> reply: "回答且有证据" {class: primary_edge}
+validate -> reject: "无证据或非法" {class: fallback_edge}

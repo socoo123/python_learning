@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "python3 -m http.server 5188",
+    "diagrams": "bun scripts/render-diagrams.ts",
     "render": "bun scripts/render-pages.ts",
+    "examples": "bun scripts/build-curriculum.ts --examples && bun scripts/render-pages.ts",
     "build:content": "bun run scripts/build-curriculum.ts && bun run scripts/render-pages.ts",
     "build:dmg": "tauri build",
     "desktop:prepare": "bun scripts/prepare-desktop.ts"
